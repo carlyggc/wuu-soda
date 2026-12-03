@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+!.env.example
+wuu_soda.db
+wuu_soda.db-journal
+wuu_soda.db-wal
+wuu_soda.db-shm

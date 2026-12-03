@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#e11d48" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Wuu Soda</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Encabezado Cliente -->
+  <header id="buyerHeader" class="bg-gradient-to-r from-rose-600 to-red-600 text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-white/20 p-2 rounded-xl">🥤</div>
+        <div>
+          <h1 class="font-extrabold text-lg leading-tight">Wuu <span class="text-amber-300">Soda</span></h1>
+          <p class="text-[11px] text-rose-100 font-medium">Elige tu soda y paga rápido</p>
+        </div>
+      </div>
+      <button type="button" onclick="openSellerPinModal()" class="bg-white/15 hover:bg-white/25 text-white px-3 py-2 rounded-xl text-xs font-bold">
+        🔒 Vendedor
+      </button>
+    </div>
+  </header>
+
+  <!-- Encabezado Vendedor -->
+  <header id="sellerHeader" class="hidden bg-slate-900 text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="font-extrabold text-lg leading-tight">Wuu <span class="text-amber-300">Soda</span> · Vendedor</h1>
+        <p class="text-[11px] text-slate-300 font-medium">Compras, stock, precios, fiados y ganancia neta</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="sellerLowBadge" class="hidden bg-amber-400 text-slate-950 text-[11px] font-extrabold px-2.5 py-1 rounded-full"></span>
+        <button type="button" onclick="exitSellerMode()" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">
+          Salir a Cliente
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner de Alerta de Stock Bajo -->
+  <div id="lowStockBanner" class="hidden bg-amber-50 border-b-2 border-amber-400 px-4 py-2.5">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-amber-900 text-xs sm:text-sm font-semibold">
+        <span>⚠️</span>
+        <span id="lowStockText"></span>
+      </div>
+      <button type="button" onclick="switchSellerSubtab('inventory')" class="shrink-0 bg-amber-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+        Reponer
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 pb-24">
+    <!-- Vista Exclusiva del Cliente -->
+    <section id="viewBuyer" class="space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-800">Elige tu Soda</h2>
+          <p class="text-xs text-slate-500">Selecciona tu bebida y paga con QR, Transferencia o Efectivo</p>
+        </div>
+        <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">Precios en Bs.</span>
+      </div>
+
+      <div id="buyerProductGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- Vista Exclusiva del Vendedor -->
+    <section id="viewSeller" class="hidden space-y-5">
+      <!-- Barra superior compacta cuando ya estás dentro de un bloque -->
+      <!-- Barra limpia al entrar a un bloque independiente -->
+      <div id="sellerActiveBar" class="hidden flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-2xl px-4 py-2.5 shadow-sm">
+        <button type="button" onclick="showSellerLauncher()"
+          class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800 bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl transition">
+          <span>←</span>
+          <span>Volver a Cajas</span>
+        </button>
+        <span id="sellerCurrentModuleTitle" class="text-xs font-extrabold text-slate-500 uppercase tracking-wide"></span>
+      </div>
+
+      <!-- LANZADOR PRINCIPAL: Tarjetas blancas con cabecera de color y botón Abrir -->
+      <div id="sellerLauncherGrid" class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-800">Panel del Vendedor</h2>
+            <p class="text-xs text-slate-500">Elige una sección para gestionar tu negocio</p>
+          </div>
+          <span class="text-xs font-bold bg-slate-200/80 text-slate-700 px-3 py-1 rounded-full">5 módulos</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div onclick="openSellerModule('inventory')"
+            class="cursor-pointer bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col">
+            <div class="bg-gradient-to-r from-indigo-600 to-blue-600 px-5 py-4 flex items-center justify-between">
+              <span class="text-2xl">📦</span>
+              <span class="bg-black/20 text-white text-xs font-bold px-3 py-1 rounded-full">Stock y QRs</span>
+            </div>
+            <div class="p-5 flex-1">
+              <h3 class="text-lg font-extrabold text-slate-800">Inventario y Compras</h3>
+              <p class="text-xs text-slate-500 mt-1">Reponer sodas, precios y códigos QR</p>
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-sm font-extrabold text-slate-800">Productos</span>
+              <button type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                Abrir
+              </button>
+            </div>
+          </div>
+
+          <div onclick="openSellerModule('manual')"
+            class="cursor-pointer bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col">
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-4 flex items-center justify-between">
+              <span class="text-2xl">💵</span>
+              <span class="bg-black/20 text-white text-xs font-bold px-3 py-1 rounded-full">Venta rápida</span>
+            </div>
+            <div class="p-5 flex-1">
+              <h3 class="text-lg font-extrabold text-slate-800">Caja / Efectivo</h3>
+              <p class="text-xs text-slate-500 mt-1">Registrar ventas en efectivo y cierre</p>
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-sm font-extrabold text-slate-800">Efectivo</span>
+              <button type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                Abrir
+              </button>
+            </div>
+          </div>
+
+          <div onclick="openSellerModule('credits')"
+            class="cursor-pointer bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col">
+            <div class="bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-4 flex items-center justify-between">
+              <span class="text-2xl">🤝</span>
+              <span class="bg-black/20 text-white text-xs font-bold px-3 py-1 rounded-full">Deudas</span>
+            </div>
+            <div class="p-5 flex-1">
+              <h3 class="text-lg font-extrabold text-slate-800">Fiados</h3>
+              <p class="text-xs text-slate-500 mt-1">Anotar fiados y registrar abonos</p>
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-sm font-extrabold text-slate-800">Clientes</span>
+              <button type="button" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                Abrir
+              </button>
+            </div>
+          </div>
+
+          <div onclick="openSellerModule('history')"
+            class="cursor-pointer bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col">
+            <div class="bg-gradient-to-r from-rose-600 to-red-600 px-5 py-4 flex items-center justify-between">
+              <span class="text-2xl">📊</span>
+              <span class="bg-black/20 text-white text-xs font-bold px-3 py-1 rounded-full">Ganancias</span>
+            </div>
+            <div class="p-5 flex-1">
+              <h3 class="text-lg font-extrabold text-slate-800">Historial y Reportes</h3>
+              <p class="text-xs text-slate-500 mt-1">Ventas, costos, ganancia neta y CSV</p>
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-sm font-extrabold text-slate-800">Balance</span>
+              <button type="button" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                Abrir
+              </button>
+            </div>
+          </div>
+
+          <div onclick="openSellerModule('settings')"
+            class="cursor-pointer bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col">
+            <div class="bg-gradient-to-r from-slate-800 to-slate-900 px-5 py-4 flex items-center justify-between">
+              <span class="text-2xl">⚙️</span>
+              <span class="bg-white/15 text-white text-xs font-bold px-3 py-1 rounded-full">Seguridad</span>
+            </div>
+            <div class="p-5 flex-1">
+              <h3 class="text-lg font-extrabold text-slate-800">Ajustes y PIN</h3>
+              <p class="text-xs text-slate-500 mt-1">Datos bancarios, correos, QR y PIN</p>
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-sm font-extrabold text-slate-800">Configurar</span>
+              <button type="button" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                Abrir
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOQUE 1: Inventario y Reposición -->
+      <div id="panelInventory" class="hidden space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-800">Inventario y Stock</h2>
+            <p class="text-xs text-slate-500">Revisa existencias, precios de venta, ganancias y códigos QR.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="document.getElementById('purchaseCardBox').classList.toggle('hidden')"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+              + Registrar Compra
+            </button>
+            <button type="button" onclick="openAddProductModal()"
+              class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+              + Nueva Soda
+            </button>
+          </div>
+        </div>
+
+        <div id="purchaseCardBox" class="hidden bg-white border border-indigo-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Registrar Compra / Reposición</h3>
+              <p class="text-[11px] text-slate-500">Suma unidades al stock y actualiza el costo unitario vigente.</p>
+            </div>
+            <button type="button" onclick="document.getElementById('purchaseCardBox').classList.add('hidden')"
+              class="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-1">
+              ✕ Ocultar
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Soda</label>
+              <select id="purchaseProductSelect" onchange="syncPurchaseCalcPreview()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Cantidad comprada</label>
+              <input id="purchaseQtyInput" type="number" min="1" value="6" oninput="syncPurchaseCalcPreview()"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Costo total (Bs.)</label>
+              <input id="purchaseTotalCostInput" type="number" step="0.5" min="0" placeholder="Ej. 18.00" oninput="syncPurchaseCalcPreview()"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Nota (opcional)</label>
+              <input id="purchaseNoteInput" type="text" placeholder="Ej. Paquete de 6"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+            <p id="purchaseCalcPreview" class="text-xs font-bold text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded-xl">
+              Cálculo interno: Bs. 0.00 por soda · Ganancia estimada por soda: Bs. 0.00
+            </p>
+            <button type="button" onclick="recordSupplierPurchase()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shrink-0">
+              Guardar Compra
+            </button>
+          </div>
+        </div>
+
+        <div id="sellerInventoryList" class="space-y-3"></div>
+      </div>
+
+      <!-- BLOQUE 2: Caja / Ventas en Efectivo -->
+      <div id="panelManual" class="hidden space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-800">Venta en Efectivo</h2>
+            <p class="text-xs text-slate-500">Registra ventas en efectivo y descuenta del stock.</p>
+          </div>
+          <div id="manualSalesForm" class="space-y-3"></div>
+          <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-xs text-slate-500 block">Total en efectivo:</span>
+              <span id="manualPreviewTotal" class="text-xl font-extrabold text-emerald-600">Bs. 0.00</span>
+            </div>
+            <button type="button" onclick="saveManualSales()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-5 py-3 rounded-xl">
+              Guardar Efectivo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOQUE 3: Fiados -->
+      <div id="panelCredits" class="hidden space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-800">Anotar Fiado</h2>
+              <p class="text-xs text-slate-500">Registra quién llevó fiado y cuánto debe.</p>
+            </div>
+            <button type="button" onclick="openBlankCreditQrModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+              📱 QR para Fiados
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nombre o Apodo *</label>
+              <input id="creditCustomerName" type="text" placeholder="Ej. Luis, La Tía, Ana"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Soda</label>
+              <select id="creditProductSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Cantidad</label>
+              <input id="creditQtyInput" type="number" min="1" value="1"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nota (opcional)</label>
+              <input id="creditNoteInput" type="text" placeholder="Ej. Paga fin de mes"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="saveCreditRecord()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl">
+              Registrar Fiado
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-800">Saldos y Cobros</h3>
+              <p class="text-xs text-slate-500">Busca por nombre o apodo y registra abonos o pagos.</p>
+            </div>
+            <div class="flex gap-2">
+              <input id="creditSearchInput" type="text" oninput="renderCredits()" placeholder="Buscar..."
+                class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold" />
+              <select id="creditStatusFilter" onchange="renderCredits()" class="border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white">
+                <option value="pendiente">Pendientes</option>
+                <option value="all">Todos</option>
+                <option value="pagado">Cancelados</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="creditPersonSummary" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          <div id="creditsListContainer" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- BLOQUE 4: Reportes / Historial y Ganancias -->
+      <div id="panelHistory" class="hidden space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">Total Vendido / Cobrado</p>
+            <p id="statFilteredMoney" class="text-lg sm:text-xl font-extrabold text-emerald-600 mt-0.5">Bs. 0.00</p>
+            <p id="statFilteredUnits" class="text-[11px] text-emerald-700 font-bold mt-0.5">0 sodas</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">Costo y Compras</p>
+            <p id="statCostSold" class="text-lg sm:text-xl font-extrabold text-amber-500 mt-0.5">Bs. 0.00</p>
+            <p id="statPurchasesTotal" class="text-[11px] text-rose-600 font-bold mt-0.5">Compras: Bs. 0.00</p>
+          </div>
+          <div class="bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-sm">
+            <p class="text-[11px] font-semibold text-emerald-700">Ganancia Neta (Filtro)</p>
+            <p id="statNetProfit" class="text-lg sm:text-xl font-extrabold text-emerald-600 mt-0.5">Bs. 0.00</p>
+            <p id="statAllProfit" class="text-[11px] text-emerald-700 font-bold mt-0.5">Histórico: Bs. 0.00</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">QR/Transf. vs Efectivo</p>
+            <p id="statDigitalMoney" class="text-sm font-extrabold text-indigo-600 mt-0.5">QR/Tr: Bs. 0.00</p>
+            <p id="statCashMoney" class="text-sm font-extrabold text-emerald-600 mt-0.5">Efec: Bs. 0.00</p>
+          </div>
+        </div>
+
+        <div id="profitBreakdownBox" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase text-emerald-900">Resumen por Soda (Clic para filtrar)</h3>
+              <p id="selectedFilterBanner" class="text-[11px] text-emerald-800 font-semibold">Mostrando todo el historial</p>
+            </div>
+            <button id="clearCardSelectionBtn" type="button" onclick="clearAllHistorySelections()" class="hidden bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold px-2.5 py-1 rounded-lg">
+              Mostrar todo
+            </button>
+          </div>
+          <div id="profitPerProductRows" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-slate-800 text-sm">Compras / Reposiciones</h3>
+              <p id="purchaseRotationSummary" class="text-[11px] font-semibold text-slate-500 mt-0.5"></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="purchaseSodaFilter" class="text-[11px] font-bold text-slate-600">Soda:</label>
+              <select id="purchaseSodaFilter" onchange="renderHistory()"
+                class="text-xs font-bold border border-slate-300 rounded-xl px-3 py-1.5 bg-white text-slate-800">
+                <option value="all">Todas las sodas</option>
+              </select>
+            </div>
+          </div>
+          <div id="purchasesHistoryList" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-slate-800 text-sm">Detalle de Ventas</h3>
+              <p id="historyRangeSummary" class="text-[11px] text-slate-500">Mostrando todas las fechas</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="resetHistoryFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg">
+                Limpiar
+              </button>
+              <button type="button" onclick="exportCSV()" class="bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+                📥 CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Mes</label>
+              <select id="historyMonthFilter" onchange="onMonthFilterChange()" class="w-full text-xs font-semibold border border-slate-200 rounded-lg px-2.5 py-2 bg-white">
+                <option value="all">Todos los meses</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Desde</label>
+              <input id="historyDateFrom" type="date" onchange="renderHistory()" class="w-full text-xs font-semibold border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Hasta</label>
+              <input id="historyDateTo" type="date" onchange="renderHistory()" class="w-full text-xs font-semibold border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Método</label>
+              <select id="historyMethodFilter" onchange="renderHistory()" class="w-full text-xs font-semibold border border-slate-200 rounded-lg px-2.5 py-2 bg-white">
+                <option value="all">Todos</option>
+                <option value="QR">QR</option>
+                <option value="Transferencia">Transferencia</option>
+                <option value="Efectivo">Efectivo</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                  <th class="py-2 pr-2">Fecha / Hora</th>
+                  <th class="py-2 px-2">Soda</th>
+                  <th class="py-2 px-2">Cant.</th>
+                  <th class="py-2 px-2">Método</th>
+                  <th class="py-2 px-2 text-right text-emerald-700">Venta</th>
+                  <th class="py-2 px-2 text-right text-amber-600">Costo</th>
+                  <th class="py-2 pl-2 text-right text-emerald-700">Ganancia</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+              <tfoot id="historyTableFoot" class="border-t-2 border-slate-200 bg-slate-50 text-xs font-extrabold">
+                <tr>
+                  <td colspan="4" class="py-2.5 pr-2 text-slate-700">Total mostrado</td>
+                  <td id="footTotalSale" class="py-2.5 px-2 text-right text-emerald-700">Bs. 0.00</td>
+                  <td id="footTotalCost" class="py-2.5 px-2 text-right text-amber-600">Bs. 0.00</td>
+                  <td id="footTotalProfit" class="py-2.5 pl-2 text-right text-emerald-700">Bs. 0.00</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div id="emptyHistoryMsg" class="hidden text-center py-8 text-slate-400 text-xs">Sin ventas para los filtros seleccionados.</div>
+        </div>
+      </div>
+
+      <!-- BLOQUE 5: Ajustes (Datos, Seguridad, QRs y Mantenimiento) -->
+      <div id="panelSettings" class="hidden space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <h2 class="text-lg font-extrabold text-slate-800">Datos Bancarios y Alerta de Stock</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Titular</label>
+              <input id="cfgOwnerName" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Banco / Billetera</label>
+              <input id="cfgBankName" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Cuenta / Celular</label>
+              <input id="cfgAccountNumber" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Alerta stock bajo (menor o igual a)</label>
+              <input id="cfgLowStockLimit" type="number" min="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="saveSettings()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl">
+              Guardar Configuración
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-800">Seguridad: PIN y Correos</h3>
+            <p class="text-xs text-slate-500">Correos autorizados para recuperación de PIN y cambio de clave.</p>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-extrabold text-slate-800">Correos configurados</span>
+                <p id="unsavedEmailsNotice" class="hidden text-[11px] font-bold text-amber-700">
+                  Cambios sin guardar — confirma con tu PIN y pulsa "Guardar Lista".
+                </p>
+              </div>
+              <span id="recoveryEmailsCount" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full">
+                0 correos guardados
+              </span>
+            </div>
+
+            <div id="recoveryEmailsList" class="space-y-2"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+              <input id="newRecoveryEmailInput" type="email" placeholder="Nuevo correo (ej. usuario@gmail.com)"
+                onkeydown="if(event.key==='Enter'){ event.preventDefault(); addRecoveryEmailToList(); }"
+                class="sm:col-span-2 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold bg-white" />
+              <button type="button" onclick="addRecoveryEmailToList()"
+                class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3 py-2 rounded-xl">
+                + Agregar correo
+              </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-3 border-t border-slate-200">
+              <input id="emailsConfirmPinInput" type="password" inputmode="numeric" placeholder="Tu PIN actual para guardar la lista"
+                onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveRecoveryEmails(); }"
+                class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white" />
+              <div class="flex gap-2 shrink-0">
+                <button type="button" onclick="revertRecoveryEmailsDraft()"
+                  class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs px-3 py-2.5 rounded-xl">
+                  Deshacer
+                </button>
+                <button type="button" onclick="saveRecoveryEmails()"
+                  class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl">
+                  Guardar Lista
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">PIN actual *</label>
+              <input id="cfgCurrentPin" type="password" inputmode="numeric" placeholder="••••"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nuevo PIN (mín. 4 dígitos) *</label>
+              <input id="cfgNewPin" type="password" inputmode="numeric" placeholder="••••"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div class="flex items-end">
+              <button type="button" onclick="changeSellerPin()"
+                class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl">
+                Actualizar PIN
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-2">
+            <h3 class="text-base font-extrabold text-slate-800">QR en Blanco para Fiados</h3>
+            <p class="text-xs text-slate-500">QR sin monto fijo para abonos parciales o totales de fiados.</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <label class="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl inline-block">
+                Subir / Cambiar QR
+                <input type="file" accept="image/*" onchange="uploadBlankCreditQR(event)" class="hidden" />
+              </label>
+              <button id="removeCreditQrBtn" type="button" onclick="removeBlankCreditQR()" class="hidden bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold px-3.5 py-2 rounded-xl">
+                Quitar QR
+              </button>
+            </div>
+          </div>
+          <div class="w-32 h-32 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 mx-auto sm:mx-0">
+            <img id="settingsCreditQrImg" src="" alt="QR Fiados" class="hidden w-full h-full object-contain bg-white" />
+            <span id="settingsCreditQrEmpty" class="text-[11px] text-slate-400 text-center px-2">Sin QR subido</span>
+          </div>
+        </div>
+
+        <div id="sellerAccessQrCard" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <h3 class="text-base font-extrabold text-slate-800">QR de Acceso para Clientes</h3>
+          <p class="text-xs text-slate-500">URL pública para que los clientes entren desde su celular.</p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="appAccessUrlInput" type="text" value="http://localhost:3000"
+              class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono" />
+            <button type="button" onclick="generateAppAccessQR()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl">
+              Generar QR
+            </button>
+            <button type="button" onclick="downloadAppAccessQR()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl">
+              Descargar PNG
+            </button>
+          </div>
+          <div class="pt-2 flex justify-center">
+            <div id="appAccessQrBox" class="p-3 bg-white border border-slate-200 rounded-2xl inline-flex justify-center"></div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-amber-200 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-800">Reiniciar Stock</h3>
+            <p class="text-xs text-slate-500">Pone el stock de todas las sodas en 0 sin borrar productos ni historial.</p>
+          </div>
+          <button type="button" onclick="resetAllStockToZero()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold px-4 py-2.5 rounded-xl shrink-0">
+            🔄 Poner Stock en 0
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Cobro Directo -->
+  <div id="checkoutModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-3">
+    <div class="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[95vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between shrink-0">
+        <div>
+          <span id="modalProductBadge" class="text-[10px] font-bold bg-rose-600 px-2 py-0.5 rounded-full">Soda</span>
+          <h3 id="modalProductName" class="text-lg font-extrabold leading-tight mt-0.5"></h3>
+        </div>
+        <button type="button" onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold">✕</button>
+      </div>
+
+      <div class="px-4 py-2.5 bg-rose-50 border-b border-rose-100 flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <span class="text-[11px] font-bold text-rose-700 uppercase block">Total a Pagar</span>
+          <span id="modalTotalPrice" class="text-2xl sm:text-3xl font-extrabold text-rose-600 leading-none">Bs. 0.00</span>
+        </div>
+        <div class="flex items-center gap-2 bg-white border border-rose-200 rounded-2xl px-2.5 py-1.5">
+          <span id="modalStockAvailable" class="text-[11px] text-slate-500 mr-1 hidden sm:inline"></span>
+          <button type="button" onclick="changeCheckoutQty(-1)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-extrabold text-base">-</button>
+          <span id="modalQty" class="font-extrabold text-base w-5 text-center">1</span>
+          <button type="button" onclick="changeCheckoutQty(1)" class="w-8 h-8 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-base">+</button>
+        </div>
+      </div>
+
+      <div class="p-3.5 sm:p-4 overflow-y-auto space-y-3">
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" id="payMethodQR" onclick="selectPaymentMethod('QR')" class="py-2 px-2 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-700 font-extrabold text-xs">📱 QR</button>
+          <button type="button" id="payMethodTransfer" onclick="selectPaymentMethod('Transferencia')" class="py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs">🏦 Transf.</button>
+          <button type="button" id="payMethodCash" onclick="selectPaymentMethod('Efectivo')" class="py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs">💵 Efectivo</button>
+        </div>
+
+        <div id="paymentViewQR" class="bg-slate-50 border border-slate-200 rounded-2xl p-2 text-center space-y-1">
+          <p id="qrHintText" class="text-lg font-extrabold text-rose-600"></p>
+          <div class="flex items-center justify-center bg-white rounded-2xl border border-slate-200 p-1.5 shadow-sm overflow-hidden">
+            <img id="customQrPreview" src="" alt="QR" class="hidden w-80 h-80 sm:w-96 sm:h-96 object-contain rounded-xl bg-white mx-auto scale-105" />
+            <div id="generatedQrContainer" class="p-2 bg-white inline-flex justify-center"></div>
+          </div>
+        </div>
+
+        <div id="paymentViewTransfer" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-2">
+          <p class="text-xs font-bold text-indigo-900" id="transferBankDisplay"></p>
+          <p class="text-xs text-slate-600">Titular: <strong id="transferOwnerDisplay"></strong></p>
+          <div class="bg-white border border-indigo-200 rounded-xl p-2.5 flex items-center justify-between">
+            <span id="transferAccountDisplay" class="font-mono font-extrabold text-sm"></span>
+            <button type="button" onclick="copyAccountNumber()" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Copiar</button>
+          </div>
+        </div>
+
+        <div id="paymentViewCash" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center">
+          <p class="text-sm font-extrabold text-emerald-900">Cobro directo en efectivo</p>
+        </div>
+      </div>
+
+      <div class="p-4 bg-white border-t border-slate-100 shrink-0">
+        <button type="button" onclick="confirmPurchase()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base py-3.5 rounded-2xl">
+          ✅ Confirmar Pago
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Abono / Cancelación de Fiado -->
+  <div id="creditPayModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[95vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+        <div>
+          <span class="text-[10px] font-bold bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full">Cobro de Fiado</span>
+          <h3 id="creditPayTitle" class="text-base font-extrabold leading-tight mt-0.5"></h3>
+        </div>
+        <button type="button" onclick="closeCreditPayModal()" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-2 gap-2.5 bg-amber-50 border border-amber-200 rounded-2xl p-3">
+          <div>
+            <span class="text-[11px] font-bold text-amber-800 block">Deuda Actual</span>
+            <span id="creditPayCurrentDebt" class="text-xl font-extrabold text-rose-600">Bs. 0.00</span>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px] font-bold text-slate-600 block">Quedará Debiendo</span>
+            <span id="creditPayRemainingPreview" class="text-xl font-extrabold text-slate-900">Bs. 0.00</span>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-slate-700">¿Cuánto paga ahora? (Bs.)</label>
+            <button type="button" onclick="setFullCreditPayAmount()" class="text-[11px] font-extrabold text-indigo-600 hover:underline">
+              Pagar todo el saldo
+            </button>
+          </div>
+          <input id="creditPayAmountInput" type="number" step="0.5" min="0.5" oninput="updateCreditPayPreview()"
+            class="w-full border-2 border-slate-300 focus:border-emerald-600 rounded-xl px-3.5 py-2.5 text-lg font-extrabold text-slate-900" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" id="credMethodCash" onclick="selectCreditPayMethod('Efectivo')" class="py-2 px-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-extrabold text-xs">💵 Efectivo</button>
+          <button type="button" id="credMethodQR" onclick="selectCreditPayMethod('QR')" class="py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs">📱 QR Blanco</button>
+          <button type="button" id="credMethodTransfer" onclick="selectCreditPayMethod('Transferencia')" class="py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs">🏦 Transf.</button>
+        </div>
+
+        <div id="creditPayQrBox" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-3 text-center space-y-2">
+          <p class="text-xs font-bold text-slate-700">QR en Blanco (Monto Libre) · Paga <span id="creditPayQrAmountTag" class="text-rose-600 font-extrabold">Bs. 0.00</span></p>
+          <div class="flex items-center justify-center bg-white rounded-2xl border border-slate-200 p-2">
+            <img id="creditPayBlankQrImg" src="" alt="QR en blanco" class="hidden w-64 h-64 object-contain mx-auto" />
+            <div id="creditPayGeneratedQr" class="p-2 bg-white inline-flex justify-center"></div>
+          </div>
+        </div>
+
+        <div id="creditPayTransferBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 space-y-1.5 text-xs">
+          <p class="font-bold text-indigo-900" id="creditTransferBank"></p>
+          <p class="text-slate-600">Titular: <strong id="creditTransferOwner"></strong></p>
+          <div class="bg-white border border-indigo-200 rounded-xl p-2 flex items-center justify-between">
+            <span id="creditTransferAccount" class="font-mono font-extrabold text-sm"></span>
+            <button type="button" onclick="copyAccountNumber()" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-lg">Copiar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 bg-white border-t border-slate-100 shrink-0">
+        <button type="button" onclick="submitCreditPayment()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3.5 rounded-2xl">
+          ✅ Registrar Pago / Abono
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Solo Mostrar QR en Blanco -->
+  <div id="blankQrOnlyModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-3 text-center">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">QR en Blanco (Fiados)</h3>
+        <button type="button" onclick="document.getElementById('blankQrOnlyModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
+      </div>
+      <div id="blankQrOnlyContainer" class="flex items-center justify-center bg-slate-50 border border-slate-200 rounded-2xl p-3 min-h-[200px]"></div>
+    </div>
+  </div>
+
+  <!-- Modal PIN Vendedor + Recuperación por Correo -->
+  <div id="sellerPinModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-3">
+      <div id="pinLoginStep" class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-slate-900">Acceso Vendedor</h3>
+          <button type="button" onclick="closeSellerPinModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold text-xs">✕</button>
+        </div>
+        <p class="text-xs text-slate-500">Ingresa tu PIN para gestionar precios, stock, fiados y QRs.</p>
+        <input id="sellerPinInput" type="password" inputmode="numeric" placeholder="PIN"
+          onkeydown="if(event.key==='Enter') verifySellerPin()"
+          class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-center font-extrabold tracking-widest text-base" />
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeSellerPinModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2.5 rounded-xl">
+            Cancelar
+          </button>
+          <button type="button" onclick="verifySellerPin()" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 rounded-xl">
+            Entrar
+          </button>
+        </div>
+        <div class="text-center pt-1">
+          <button type="button" onclick="showPinRecoveryStep()" class="text-[11px] font-bold text-indigo-600 hover:underline">
+            ¿Olvidaste tu PIN? Recuperar por correo
+          </button>
+        </div>
+      </div>
+
+      <div id="pinRecoveryStep" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-slate-900">Recuperar PIN por Correo</h3>
+          <button type="button" onclick="closeSellerPinModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold text-xs">✕</button>
+        </div>
+        <p class="text-xs text-slate-500">Escribe uno de tus correos registrados en Configuración para recibir un código de 6 dígitos.</p>
+        <div class="space-y-2">
+          <input id="recoverEmailInput" type="email" placeholder="tu-correo@gmail.com"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold" />
+          <button type="button" id="sendRecoveryCodeBtn" onclick="requestPinResetCode()"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2.5 rounded-xl">
+            Enviar código al correo
+          </button>
+        </div>
+
+        <div id="recoverConfirmFields" class="hidden space-y-2 pt-2 border-t border-slate-100">
+          <input id="recoverCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-center font-extrabold tracking-widest text-sm" />
+          <input id="recoverNewPinInput" type="password" inputmode="numeric" placeholder="Nuevo PIN (mín. 4 dígitos)"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-center font-extrabold tracking-widest text-sm" />
+          <button type="button" onclick="confirmPinReset()"
+            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 rounded-xl">
+            Guardar nuevo PIN
+          </button>
+        </div>
+
+        <div class="text-center pt-1">
+          <button type="button" onclick="showPinLoginStep()" class="text-[11px] font-bold text-slate-500 hover:underline">
+            ← Volver a ingresar PIN
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api-ws.js"></script>
+  <script src="js/buyer.js"></script>
+  <script src="js/seller-inventory.js"></script>
+  <script src="js/seller-credits-history.js"></script>
+  <script src="js/seller-security.js"></script>
+  <script>
+    function showSellerLauncher() {
+      document.getElementById('sellerLauncherGrid')?.classList.remove('hidden');
+      document.getElementById('sellerActiveBar')?.classList.add('hidden');
+      ['panelInventory', 'panelManual', 'panelCredits', 'panelHistory', 'panelSettings'].forEach((id) => {
+        document.getElementById(id)?.classList.add('hidden');
+      });
+    }
+
+   const moduleTitles = {
+      inventory: 'Inventario y Compras',
+      manual: 'Caja / Efectivo',
+      credits: 'Fiados',
+      history: 'Historial y Reportes',
+      settings: 'Ajustes y PIN'
+    };
+
+    function openSellerModule(tabName) {
+      document.getElementById('sellerLauncherGrid')?.classList.add('hidden');
+      document.getElementById('sellerActiveBar')?.classList.remove('hidden');
+      const titleEl = document.getElementById('sellerCurrentModuleTitle');
+      if (titleEl) titleEl.textContent = moduleTitles[tabName] || '';
+      if (typeof switchSellerSubtab === 'function') {
+        switchSellerSubtab(tabName);
+      }
+    }
+
+    const _origApplyRoleView = typeof applyRoleView === 'function' ? applyRoleView : null;
+    if (_origApplyRoleView) {
+      applyRoleView = function (...args) {
+        const res = _origApplyRoleView.apply(this, args);
+        if (typeof isSellerUnlocked !== 'undefined' && isSellerUnlocked) {
+          showSellerLauncher();
+        }
+        return res;
+      };
+    }
+
+    if (typeof applyRoleView === 'function') {
+      applyRoleView();
+    }
+    if (typeof sellerPin !== 'undefined' && sellerPin) {
+      isSellerUnlocked = true;
+      applyRoleView();
+      if (typeof fetchSellerBootstrap === 'function') fetchSellerBootstrap();
+    } else if (typeof fetchPublicCatalog === 'function') {
+      fetchPublicCatalog();
+    }
+    if (typeof connectRealtimeSocket === 'function') {
+      connectRealtimeSocket();
+    }
+  </script>
+</body>
+</html>
