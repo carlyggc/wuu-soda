@@ -415,6 +415,115 @@ app.post('/api/seller/change-pin', requireSeller, async (req, res) => {
   }
 });
 
+app.post('/api/products/import-csv', requireSeller, async (req, res) => {
+  try {
+    const items = Array.isArray(req.body?.products) ? req.body.products : [];
+    if (items.length === 0) {
+      return res.status(400).json({ error: 'No se recibieron productos válidos.' });
+    }
+
+    let inserted = 0;
+    let updated = 0;
+
+    for (const raw of items) {
+      const name = String(raw.name || '').trim();
+      if (!name) continue;
+
+      const description = String(raw.description || '').trim();
+      const stock = Math.max(0, parseInt(raw.stock, 10) || 0);
+      const boughtUnits = Math.max(0, parseInt(raw.bought_units, 10) || 0) || stock;
+      const totalPrice = Math.max(0, Number(raw.total_price || 0));
+      const unitCost =
+        boughtUnits > 0 && totalPrice > 0
+          ? Number((totalPrice / boughtUnits).toFixed(2))
+          : Math.max(0, Number(raw.unit_cost || 0));
+
+      const hasExplicitPrice =
+        raw.price !== null &&
+        raw.price !== undefined &&
+        raw.price !== '' &&
+        !Number.isNaN(Number(raw.price)) &&
+        Number(raw.price) > 0;
+      const explicitPrice = hasExplicitPrice ? Number(raw.price) : null;
+      const icon = String(raw.icon || '🥤').trim() || '🥤';
+
+      const existing = await getSql(
+        'SELECT id, price, cost_price, stock, description FROM products WHERE LOWER(TRIM(name)) = LOWER(?)',
+        [name]
+      );
+
+      let targetId = '';
+
+      if (existing) {
+        targetId = existing.id;
+        const prevStock = Math.max(0, Number(existing.stock || 0));
+        const prevCost = Math.max(0, Number(existing.cost_price || 0));
+        const nextStock = prevStock + stock;
+        const hasCsvCost = boughtUnits > 0 && totalPrice > 0;
+        const nextCost = hasCsvCost
+          ? Number((totalPrice / boughtUnits).toFixed(2))
+          : prevCost;
+        const nextPrice = explicitPrice !== null ? explicitPrice : Number(existing.price || 0);
+        const nextDescription = description || existing.description || '';
+
+        await runSql(
+          `UPDATE products
+           SET description = ?, price = ?, cost_price = ?, stock = ?, icon = ?
+           WHERE id = ?`,
+          [nextDescription, nextPrice, nextCost, nextStock, icon, existing.id]
+        );
+        updated++;
+      } else {
+        const nextPrice = explicitPrice !== null ? explicitPrice : 0;
+        const slug = name
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+        targetId = `${slug || 'soda'}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+        await runSql(
+          `INSERT INTO products (id, name, description, price, cost_price, stock, icon, color)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [targetId, name, description, nextPrice, unitCost, stock, icon, 'from-rose-500 to-red-600']
+        );
+        inserted++;
+      }
+
+      const purchaseQty = boughtUnits > 0 ? boughtUnits : stock;
+      if (purchaseQty > 0 && totalPrice > 0) {
+        const t = nowParts();
+        const purchaseId = `purchase-csv-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const purchaseUnitCost = Number((totalPrice / purchaseQty).toFixed(2));
+
+        await runSql(
+          `INSERT INTO purchases (id, product_id, product_name, qty, total_cost, unit_cost, supplier_note, date_str, time_str, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            purchaseId,
+            targetId,
+            name,
+            purchaseQty,
+            totalPrice,
+            purchaseUnitCost,
+            'Importación CSV',
+            t.date_str,
+            t.time_str,
+            t.created_at
+          ]
+        );
+      }
+    }
+
+    broadcast('stock_updated');
+    res.json({ ok: true, inserted, updated });
+  } catch (err) {
+    console.error('Error en import-csv:', err);
+    res.status(500).json({ error: err?.message || 'Error al importar los productos en la base de datos.' });
+  }
+});
+
 app.post('/api/seller/request-pin-reset', async (req, res) => {
   try {
     const emailInput = String(req.body?.email || '').trim().toLowerCase();
@@ -461,6 +570,84 @@ app.post('/api/seller/request-pin-reset', async (req, res) => {
   } catch (err) {
     console.error('Error enviando correo:', err);
     res.status(500).json({ error: 'No se pudo enviar el correo. Revisa SMTP_USER y SMTP_PASS.' });
+  }
+});
+app.post('/api/credits/person/pay', requireSeller, async (req, res) => {
+  try {
+    const customerName = String(req.body?.customerName || '').trim();
+    const amount = Number(req.body?.amount || 0);
+    const method = String(req.body?.method || 'Efectivo').trim();
+
+    if (!customerName) {
+      return res.status(400).json({ error: 'Indica el nombre o apodo del cliente.' });
+    }
+    if (Number.isNaN(amount) || amount <= 0) {
+      return res.status(400).json({ error: 'El monto a pagar debe ser mayor a 0.' });
+    }
+
+    const pendingRows = await allSql(
+      `SELECT * FROM credits
+       WHERE LOWER(TRIM(customer_name)) = LOWER(?)
+         AND status != 'pagado'
+       ORDER BY created_at ASC`,
+      [customerName]
+    );
+
+    if (pendingRows.length === 0) {
+      return res.status(404).json({ error: 'No hay deuda pendiente para esa persona.' });
+    }
+
+    let remainingPayment = Number(amount.toFixed(2));
+    let totalApplied = 0;
+
+    for (const row of pendingRows) {
+      if (remainingPayment <= 0) break;
+
+      const rowTotal = Number(row.total || 0);
+      const rowPaid = Number(row.paid_amount || 0);
+      const rowDebt = Math.max(0, Number((rowTotal - rowPaid).toFixed(2)));
+      if (rowDebt <= 0) continue;
+
+      const applyNow = Math.min(remainingPayment, rowDebt);
+      const nextPaid = Number((rowPaid + applyNow).toFixed(2));
+      const nextStatus = nextPaid >= rowTotal - 0.009 ? 'pagado' : 'pendiente';
+
+      await runSql(
+        `UPDATE credits SET paid_amount = ?, status = ? WHERE id = ?`,
+        [nextPaid, nextStatus, row.id]
+      );
+
+      remainingPayment = Number((remainingPayment - applyNow).toFixed(2));
+      totalApplied = Number((totalApplied + applyNow).toFixed(2));
+    }
+
+    if (totalApplied > 0) {
+      const t = nowParts();
+      const saleId = `credit-pay-${Date.now()}`;
+      await runSql(
+        `INSERT INTO sales (id, product_id, product_name, qty, unit_price, unit_cost, total, method, date_str, time_str, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          saleId,
+          'credit-payment',
+          `Abono fiado: ${customerName}`,
+          0,
+          totalApplied,
+          0,
+          totalApplied,
+          method,
+          t.date_str,
+          t.time_str,
+          t.created_at
+        ]
+      );
+    }
+
+    broadcast('credits_updated');
+    res.json({ ok: true, paid: totalApplied });
+  } catch (err) {
+    console.error('Error en /api/credits/person/pay:', err);
+    res.status(500).json({ error: 'Error al registrar el pago del fiado.' });
   }
 });
 

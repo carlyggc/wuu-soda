@@ -211,12 +211,37 @@ function refreshSellerUI() {
 }
 
 let toastTimer;
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  document.getElementById('toastMessage').textContent = msg;
-  t.classList.remove('hidden');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.add('hidden'), 3000);
+function showToast(message) {
+  console.log('[Toast]:', message);
+  const toastEl =
+    document.getElementById('toastBanner') ||
+    document.getElementById('toastMessage') ||
+    document.getElementById('toast');
+
+  if (toastEl) {
+    toastEl.textContent = message;
+    toastEl.classList.remove('hidden');
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => {
+      toastEl.classList.add('hidden');
+    }, 3000);
+    return;
+  }
+
+  // Fallback discreto si no hay elemento toast en el DOM
+  let floating = document.getElementById('wuuFallbackToast');
+  if (!floating) {
+    floating = document.createElement('div');
+    floating.id = 'wuuFallbackToast';
+    floating.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[9999] bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-lg transition-opacity';
+    document.body.appendChild(floating);
+  }
+  floating.textContent = message;
+  floating.classList.remove('hidden');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => {
+    floating.classList.add('hidden');
+  }, 3000);
 }
 
 function connectRealtimeSocket() {

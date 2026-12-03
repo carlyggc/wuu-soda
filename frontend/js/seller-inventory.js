@@ -172,6 +172,148 @@ function renderSellerInventory() {
     `;
   }).join('');
 }
+function parseProductsCsvText(csvText) {
+  const lines = csvText
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  if (lines.length < 2) return [];
+
+  const delimiter = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
+  const headers = lines[0].split(delimiter).map((h) =>
+    h
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, '_')
+  );
+
+  return lines
+    .slice(1)
+    .map((line) => {
+      const cols = line.split(delimiter).map((c) => c.trim().replace(/^"|"$/g, ''));
+      const row = {};
+      headers.forEach((h, i) => {
+        row[h] = cols[i] ?? '';
+      });
+
+      const name = String(row.nombre || row.producto || row.name || '').trim();
+      const description = String(row.descripcion || row.description || '').trim();
+      const stock = Math.max(0, parseInt(row.unidades || row.stock || row.cantidad || '0', 10) || 0);
+      const boughtUnitsRaw =
+        parseInt(row.unidades_compradas || row.compradas || row.unidades_lote || '0', 10) || 0;
+      const boughtUnits = boughtUnitsRaw > 0 ? boughtUnitsRaw : stock;
+      const totalPrice =
+        Number(String(row.precio_total || row.total || '0').replace(',', '.')) || 0;
+
+      const unitCost =
+        boughtUnits > 0 && totalPrice > 0
+          ? Number((totalPrice / boughtUnits).toFixed(2))
+          : 0;
+
+      const rawPrice = Number(
+        String(row.precio_unidad || row.precio || row.price || '0').replace(',', '.')
+      );
+      const hasExplicitPrice = !Number.isNaN(rawPrice) && rawPrice > 0;
+
+      return {
+        name,
+        description,
+        stock,
+        price: hasExplicitPrice ? rawPrice : null,
+        unit_cost: unitCost,
+        bought_units: boughtUnits,
+        total_price: totalPrice,
+        icon: '🥤'
+      };
+    })
+    .filter((item) => item.name.length > 0);
+}
+let pendingCsvProducts = [];
+
+function openCsvPreviewModal(products) {
+  pendingCsvProducts = products;
+  const modal = document.getElementById('csvPreviewModal');
+  const tbody = document.getElementById('csvPreviewTableBody');
+  const summary = document.getElementById('csvPreviewSummary');
+  if (!modal || !tbody) return;
+
+  if (summary) {
+    summary.textContent = `${products.length} producto(s) listos. Costo/u. = Precio total ÷ Unidades compradas.`;
+  }
+
+  tbody.innerHTML = products
+    .map(
+      (p) => `
+      <tr class="hover:bg-slate-50">
+        <td class="py-2.5 px-3 font-bold text-slate-900">${p.icon || '🥤'} ${p.name}</td>
+        <td class="py-2.5 px-3 text-slate-600">${p.description || '—'}</td>
+        <td class="py-2.5 px-3 text-right font-semibold">${p.stock} u.</td>
+        <td class="py-2.5 px-3 text-right text-slate-600">${p.bought_units} u.</td>
+        <td class="py-2.5 px-3 text-right text-slate-700">Bs. ${Number(p.total_price || 0).toFixed(2)}</td>
+        <td class="py-2.5 px-3 text-right font-extrabold text-amber-700">Bs. ${Number(p.unit_cost || 0).toFixed(2)}</td>
+      </tr>
+    `
+    )
+    .join('');
+
+  modal.classList.remove('hidden');
+}
+
+function closeCsvPreviewModal() {
+  pendingCsvProducts = [];
+  const modal = document.getElementById('csvPreviewModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function handleProductsCsvUpload(event) {
+  if (!isSellerUnlocked) return showToast('Acceso restringido al vendedor.');
+  const file = event.target?.files?.[0];
+  if (!file) return;
+
+  try {
+    const text = await file.text();
+    const products = parseProductsCsvText(text);
+
+    if (products.length === 0) {
+      showToast('El CSV no tiene filas válidas (revisa la columna nombre).');
+      return;
+    }
+
+    openCsvPreviewModal(products);
+  } catch (err) {
+    console.error('Error leyendo CSV:', err);
+    showToast('Error al procesar el archivo CSV.');
+  } finally {
+    event.target.value = '';
+  }
+}
+
+async function confirmProductsCsvImport() {
+  if (!isSellerUnlocked) return showToast('Acceso restringido al vendedor.');
+  if (!pendingCsvProducts.length) return showToast('No hay productos para importar.');
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/products/import-csv`, {
+      method: 'POST',
+      headers: sellerHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ products: pendingCsvProducts })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return showToast(data.error || 'No se pudo importar el CSV.');
+    }
+
+    closeCsvPreviewModal();
+    showToast(`Importados: ${data.inserted} nuevos y ${data.updated} actualizados.`);
+    await fetchSellerBootstrap();
+  } catch (err) {
+    console.error('Error importando CSV:', err);
+    showToast('Error al guardar los productos en el servidor.');
+  }
+}
 
 function renderManualSalesForm() {
   document.getElementById('manualSalesForm').innerHTML = state.products.map(p => `
