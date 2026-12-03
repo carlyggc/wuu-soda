@@ -1,6 +1,14 @@
-const API_BASE_URL = window.location.protocol === 'file:'
+const BACKEND_ORIGIN = 'https://wuu-soda.onrender.com';
+const BACKEND_WS_HOST = 'wuu-soda.onrender.com';
+
+const isLocalHost =
+  window.location.hostname === 'localhost' ||
+  window.location.hostname === '127.0.0.1' ||
+  window.location.protocol === 'file:';
+
+const API_BASE_URL = isLocalHost
   ? 'http://localhost:3000/api'
-  : '/api';
+  : `${BACKEND_ORIGIN}/api`;
 
 let sellerPin = sessionStorage.getItem('wuu_seller_pin') || '';
 let isSellerUnlocked = false;
@@ -245,10 +253,10 @@ function showToast(message) {
 }
 
 function connectRealtimeSocket() {
-  const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const wsHost = window.location.protocol === 'file:'
-    ? 'localhost:3000'
-    : window.location.host;
+  const wsProtocol = isLocalHost
+    ? (window.location.protocol === 'https:' ? 'wss:' : 'ws:')
+    : 'wss:';
+  const wsHost = isLocalHost ? 'localhost:3000' : BACKEND_WS_HOST;
 
   const socket = new WebSocket(`${wsProtocol}//${wsHost}`);
 

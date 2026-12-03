@@ -20,7 +20,7 @@ const db = new sqlite3.Database(DB_PATH);
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
-app.use(express.static(FRONTEND_DIR));
+//app.use(express.static(FRONTEND_DIR));
 
 function runSql(sql, params = []) {
   return new Promise((resolve, reject) => {
@@ -362,38 +362,7 @@ app.post('/api/seller/recovery-emails', requireSeller, async (req, res) => {
   }
 });
 
-app.post('/api/seller/recovery-emails', requireSeller, async (req, res) => {
-  try {
-    const currentPin = String(req.body?.currentPin || '').trim();
-    const rawEmails = Array.isArray(req.body?.emails) ? req.body.emails : [];
-    const validHash = await getValidPinHash();
 
-    if (hashSecret(currentPin) !== validHash) {
-      return res.status(401).json({ error: 'El PIN actual no coincide.' });
-    }
-
-    const cleanEmails = [];
-    for (const item of rawEmails) {
-      const email = String(item || '').trim().toLowerCase();
-      if (!email) continue;
-      if (!isValidEmail(email)) {
-        return res.status(400).json({ error: `El correo "${email}" no es válido.` });
-      }
-      if (!cleanEmails.includes(email)) cleanEmails.push(email);
-    }
-
-    await runSql(`
-      UPDATE settings
-      SET recovery_emails = ?,
-          recovery_email = ?
-      WHERE id = 1
-    `, [JSON.stringify(cleanEmails), cleanEmails[0] || '']);
-
-    res.json({ ok: true, recovery_emails: cleanEmails });
-  } catch (err) {
-    res.status(500).json({ error: 'Error al guardar correos.' });
-  }
-});
 
 app.post('/api/seller/change-pin', requireSeller, async (req, res) => {
   try {
@@ -553,6 +522,7 @@ app.post('/api/seller/request-pin-reset', async (req, res) => {
       from: `"Wuu Soda Seguridad" <${process.env.SMTP_USER}>`,
       to: emailInput,
       subject: 'Código de recuperación de PIN - Wuu Soda',
+
       text: `Tu código para restablecer el PIN de vendedor en Wuu Soda es: ${code}\n\nVence en 15 minutos.`,
       html: `
         <div style="font-family: Arial, sans-serif; padding: 20px; color: #0f172a;">
@@ -887,25 +857,6 @@ app.post('/api/credits/:id/pay', requireSeller, async (req, res) => {
   }
 });
 
-app.post('/api/credits/person/pay', requireSeller, async (req, res) => {
-  try {
-    const nameKey = String(req.body.customerName || '').trim().toLowerCase();
-    const allPending = await allSql(`SELECT * FROM credits WHERE status != 'pagado'`);
-    const targets = allPending.filter((c) => String(c.customer_name || '').trim().toLowerCase() === nameKey);
-
-    await applyPaymentToCredits(targets, req.body.amount, req.body.method);
-
-    const afterPending = (await allSql(`SELECT * FROM credits WHERE status != 'pagado'`))
-      .filter((c) => String(c.customer_name || '').trim().toLowerCase() === nameKey);
-    const remainingDebt = afterPending.reduce(
-      (acc, c) => acc + Math.max(0, Number(c.total) - Number(c.paid_amount || 0)),
-      0
-    );
-    res.json({ remainingDebt: Number(remainingDebt.toFixed(2)) });
-  } catch (err) {
-    res.status(500).json({ error: 'Error al abonar cuenta.' });
-  }
-});
 
 app.put('/api/settings', requireSeller, async (req, res) => {
   try {
@@ -929,9 +880,10 @@ app.put('/api/settings', requireSeller, async (req, res) => {
   }
 });
 
-app.get('*', (req, res) => {
-  res.sendFile(path.join(FRONTEND_DIR, 'index.html'));
-});
+app.get('/api/health', (req, res) => res.json({ ok: true, service: 'wuu-soda-backend' }));
+//app.get('*', (req, res) => {
+ // res.sendFile(path.join(FRONTEND_DIR, 'index.html'));
+//});
 
 initDatabase()
   .then(async () => {
