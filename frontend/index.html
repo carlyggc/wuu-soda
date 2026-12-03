@@ -6,44 +6,6 @@
   <meta name="theme-color" content="#e11d48" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Wuu Soda</title>
-  <!-- Modal Vista Previa CSV -->
-  <div id="csvPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-2xl rounded-3xl p-5 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
-          <h3 class="text-base font-extrabold text-slate-900">Vista previa de importación CSV</h3>
-          <p id="csvPreviewSummary" class="text-xs text-slate-500">Revisa los datos antes de guardar.</p>
-        </div>
-        <button type="button" onclick="closeCsvPreviewModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold text-xs">✕</button>
-      </div>
-
-      <div class="overflow-auto border border-slate-200 rounded-2xl flex-1">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-            <tr>
-              <th class="py-2.5 px-3">Nombre</th>
-              <th class="py-2.5 px-3">Descripción</th>
-              <th class="py-2.5 px-3 text-right">Stock</th>
-              <th class="py-2.5 px-3 text-right">Compradas</th>
-              <th class="py-2.5 px-3 text-right">Total (Bs.)</th>
-              <th class="py-2.5 px-3 text-right">Costo/u.</th>
-            </tr>
-          </thead>
-          <tbody id="csvPreviewTableBody" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-        <button type="button" onclick="closeCsvPreviewModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl">
-          Cancelar
-        </button>
-        <button type="button" onclick="confirmProductsCsvImport()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl">
-          Aceptar e importar
-        </button>
-      </div>
-    </div>
-  </div>
-  
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
@@ -955,5 +917,6 @@
       connectRealtimeSocket();
     }
   </script>
+
 </body>
 </html>
