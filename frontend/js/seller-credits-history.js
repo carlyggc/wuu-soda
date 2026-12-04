@@ -2,26 +2,62 @@ let selectedProductIds = new Set();
 let selectedPurchaseIds = new Set();
 let currentCreditPay = { mode: 'item', creditId: null, customerName: '', maxDebt: 0, method: 'Efectivo' };
 
+function extractCreditCustomerName(saleRow) {
+  const raw = String(saleRow?.product_name || '').trim();
+  const match = raw.match(/^Abono fiado:\s*(.+)$/i);
+  return match ? match[1].trim().toLowerCase() : '';
+}
+
 function isCreditPaymentRow(saleRow) {
-  const name = String(saleRow?.product_name || '');
-  return saleRow?.product_id === 'credit-payment' || /^Abono fiado:/i.test(name) || /\(Fiado:/i.test(name);
+  return saleRow?.product_id === 'credit-payment' || Boolean(extractCreditCustomerName(saleRow));
+}
+
+function getCreditCustomerCostRatio(customerKey) {
+  if (!customerKey) return 0;
+  const personCredits = (state.credits || []).filter(
+    c => String(c.customer_name || '').trim().toLowerCase() === customerKey
+  );
+  if (!personCredits.length) return 0;
+
+  let totalPriceSum = 0;
+  let totalCostSum = 0;
+
+  personCredits.forEach(c => {
+    const qty = Math.max(1, Number(c.qty || 1));
+    const prod = state.products.find(p => p.id === c.product_id || p.name === c.product_name);
+    const unitPrice = prod ? Number(prod.price || 0) : (Number(c.total || 0) / qty);
+    const unitCost = prod ? Number(prod.cost_price || 0) : 0;
+
+    if (unitPrice > 0 && unitCost > 0) {
+      totalPriceSum += unitPrice * qty;
+      totalCostSum += unitCost * qty;
+    }
+  });
+
+  if (totalPriceSum <= 0 || totalCostSum <= 0) return 0;
+  return totalCostSum / totalPriceSum;
 }
 
 function getCreditProratedCost(saleRow) {
   const paymentAmount = Number(saleRow?.total || 0);
   if (paymentAmount <= 0) return 0;
 
+  const customerKey = extractCreditCustomerName(saleRow);
+  const ratio = getCreditCustomerCostRatio(customerKey);
+  if (ratio > 0) {
+    return Number((paymentAmount * ratio).toFixed(2));
+  }
+
   const prod = state.products.find(p => p.id === saleRow.product_id);
   const unitPrice = prod ? Number(prod.price || 0) : 0;
   const unitCost = prod ? Number(prod.cost_price || 0) : 0;
-
   if (unitPrice > 0 && unitCost > 0) {
     return Number((paymentAmount * (unitCost / unitPrice)).toFixed(2));
   }
+
   return 0;
 }
 
-const _baseGetSaleCost = typeof getSaleCost === 'function' ? getSaleCost : null;
 function getSaleCost(s) {
   if (isCreditPaymentRow(s)) {
     return getCreditProratedCost(s);
