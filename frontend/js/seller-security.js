@@ -2,6 +2,16 @@ let draftRecoveryEmails = [];
 let editingEmailIndex = null;
 let hasUnsavedEmailChanges = false;
 
+function writeSellerPinStorage(pinValue) {
+  if (window.wuuSafeStorage && typeof window.wuuSafeStorage.set === 'function') {
+    window.wuuSafeStorage.set('wuu_seller_pin', pinValue);
+    return;
+  }
+  try {
+    sessionStorage.setItem('wuu_seller_pin', pinValue);
+  } catch (_) {}
+}
+
 function openSellerPinModal() {
   showPinLoginStep();
   document.getElementById('sellerPinInput').value = '';
@@ -37,7 +47,7 @@ async function verifySellerPin() {
     });
     if (!res.ok) return showToast('PIN incorrecto.');
     sellerPin = pin;
-    sessionStorage.setItem('wuu_seller_pin', pin);
+    writeSellerPinStorage(pin);
     isSellerUnlocked = true;
     closeSellerPinModal();
     applyRoleView();
@@ -129,7 +139,7 @@ function renderRecoveryEmailsList() {
 
   if (!draftRecoveryEmails.length) {
     box.innerHTML = `
-      <div class="bg-white border border-dashed border-slate-300 rounded-xl p-3 text-center text-xs text-slate-400">
+      <div class="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-3 text-center text-xs text-slate-400">
         No hay correos en la lista. Escribe uno abajo y pulsa "+ Agregar correo".
       </div>
     `;
@@ -139,17 +149,17 @@ function renderRecoveryEmailsList() {
   box.innerHTML = draftRecoveryEmails.map((email, idx) => {
     if (editingEmailIndex === idx) {
       return `
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-indigo-50 border border-indigo-300 rounded-xl p-2.5">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-300 dark:border-indigo-800 rounded-xl p-2.5">
           <input id="editEmailInput_${idx}" type="email" value="${email}"
             onkeydown="if(event.key==='Enter'){ event.preventDefault(); confirmEditRecoveryEmail(${idx}); } if(event.key==='Escape'){ cancelEditRecoveryEmail(); }"
-            class="flex-1 border border-indigo-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white" />
+            class="flex-1 border border-indigo-300 dark:border-indigo-700 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
           <div class="flex gap-1.5 justify-end">
             <button type="button" onclick="confirmEditRecoveryEmail(${idx})"
               class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg">
               Listo
             </button>
             <button type="button" onclick="cancelEditRecoveryEmail()"
-              class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-[11px] px-2.5 py-1.5 rounded-lg">
+              class="bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-bold text-[11px] px-2.5 py-1.5 rounded-lg">
               Cancelar
             </button>
           </div>
@@ -158,20 +168,20 @@ function renderRecoveryEmailsList() {
     }
 
     return `
-      <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs">
+      <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="font-bold text-slate-800 truncate">${email}</span>
+          <span class="font-bold text-slate-800 dark:text-slate-200 truncate">${email}</span>
           ${idx === 0
             ? '<span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full shrink-0">Principal</span>'
-            : '<span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full shrink-0">Secundario</span>'}
+            : '<span class="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full shrink-0">Secundario</span>'}
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <button type="button" onclick="startEditRecoveryEmail(${idx})"
-            class="text-indigo-600 hover:underline font-bold text-[11px]">
+            class="text-indigo-600 dark:text-indigo-400 hover:underline font-bold text-[11px]">
             Editar
           </button>
           <button type="button" onclick="removeRecoveryEmailFromList(${idx})"
-            class="text-rose-600 hover:underline font-bold text-[11px]">
+            class="text-rose-600 dark:text-rose-400 hover:underline font-bold text-[11px]">
             Eliminar
           </button>
         </div>
@@ -295,7 +305,7 @@ async function changeSellerPin() {
   if (!res.ok) return showToast(data.error || 'No se pudo cambiar el PIN.');
 
   sellerPin = newPin;
-  sessionStorage.setItem('wuu_seller_pin', newPin);
+  writeSellerPinStorage(newPin);
   document.getElementById('cfgCurrentPin').value = '';
   document.getElementById('cfgNewPin').value = '';
   showToast('PIN actualizado correctamente.');
@@ -307,6 +317,15 @@ function renderSettingsForm() {
   document.getElementById('cfgBankName').value = state.settings.bank_name || '';
   document.getElementById('cfgAccountNumber').value = state.settings.account_number || '';
   document.getElementById('cfgLowStockLimit').value = state.settings.low_stock_limit || 5;
+
+  const accessInput = document.getElementById('appAccessUrlInput');
+  if (accessInput) {
+    const curVal = accessInput.value.trim();
+    const isLocalOrEmpty = !curVal || /localhost|127\.0\.0\.1|file:/i.test(curVal);
+    if (isLocalOrEmpty && window.location.origin && /^https?:/i.test(window.location.origin)) {
+      accessInput.value = window.location.origin;
+    }
+  }
 
   if (!hasUnsavedEmailChanges) {
     draftRecoveryEmails = getSavedEmailsFromState();
@@ -352,11 +371,13 @@ function generateAppAccessQR() {
   const box = document.getElementById('appAccessQrBox');
   if (!url) return showToast('Ingresa la URL de acceso.');
   box.innerHTML = '';
-  new QRCode(box, {
-    text: url,
-    width: 220,
-    height: 220
-  });
+  if (window.QRCode) {
+    new QRCode(box, {
+      text: url,
+      width: 220,
+      height: 220
+    });
+  }
 }
 
 function downloadAppAccessQR() {

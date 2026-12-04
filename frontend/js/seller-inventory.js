@@ -113,58 +113,50 @@ function renderSellerInventory() {
     const unitCost = Number(p.cost_price || 0);
     const unitGain = Number((sellPrice - unitCost).toFixed(2));
     return `
-      <div class="bg-white border ${isLow ? 'border-amber-400' : 'border-slate-200'} rounded-2xl p-4 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+      <div class="bg-white dark:bg-slate-900 border ${isLow ? 'border-amber-400' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-4 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
           <div>
-            <h3 class="font-extrabold text-base">${p.icon || '🥤'} ${p.name}</h3>
-            <p class="text-xs text-slate-500">${p.description || ''}</p>
+            <h3 class="font-extrabold text-base text-slate-900 dark:text-slate-100">${p.icon || '🥤'} ${p.name}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">${p.description || ''}</p>
           </div>
           <div class="flex items-center gap-3">
-            <span class="text-xs font-extrabold ${unitGain >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'} px-2.5 py-1 rounded-full">
+            <span class="text-xs font-extrabold ${unitGain >= 0 ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300'} px-2.5 py-1 rounded-full">
               Ganancia/u.: Bs. ${unitGain.toFixed(2)}
             </span>
-            ${state.products.length > 1 ? `<button onclick="deleteProduct('${p.id}')" class="text-xs text-red-500 font-semibold">Eliminar</button>` : ''}
+            ${state.products.length > 1 ? `<button type="button" onclick="deleteProduct('${p.id}')" class="text-xs text-red-500 font-semibold">Eliminar</button>` : ''}
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="bg-slate-50 p-3 rounded-xl border space-y-2">
-            <label class="block text-xs font-bold">Precio de Venta al Cliente (Bs.)</label>
-            <div class="flex gap-2">
-              <input id="priceInput_${p.id}" type="number" step="0.5" value="${sellPrice.toFixed(2)}" class="w-full border rounded-lg px-2.5 py-1.5 text-sm font-extrabold bg-white" />
-              <button onclick="updateProductPrice('${p.id}')" class="bg-slate-900 text-white text-xs font-bold px-3 rounded-lg">Guardar</button>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Precio Venta (Bs.)</label>
+            <div class="flex gap-1.5">
+              <input id="priceInput_${p.id}" type="number" step="0.5" value="${sellPrice.toFixed(2)}" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-sm font-extrabold bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
+              <button type="button" onclick="updateProductPrice('${p.id}')" class="bg-slate-900 dark:bg-rose-600 text-white text-xs font-bold px-3 rounded-lg shrink-0">Guardar</button>
             </div>
-            <p class="text-[11px] text-slate-500">Costo vigente por soda: <strong class="text-amber-600">Bs. ${unitCost.toFixed(2)}</strong></p>
           </div>
 
-          <div class="bg-slate-50 p-3 rounded-xl border space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-700">Stock disponible:</span>
-              <span class="text-lg font-extrabold ${isLow ? 'text-amber-600' : 'text-emerald-600'}">${p.stock} u.</span>
+          <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Costo Compra/u. (Bs.)</label>
+            <div class="flex gap-1.5">
+              <input id="costInput_${p.id}" type="number" step="0.1" min="0" value="${unitCost.toFixed(2)}" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-sm font-extrabold bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400" />
+              <button type="button" onclick="updateProductCost('${p.id}')" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 rounded-lg shrink-0">Costo</button>
             </div>
-            <div class="flex gap-2">
+          </div>
+
+          <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Stock:</span>
+              <span class="text-base font-extrabold ${isLow ? 'text-amber-600' : 'text-emerald-600'}">${p.stock} u.</span>
+            </div>
+            <div class="flex gap-1.5">
               <input id="rectifyStockInput_${p.id}" type="text" inputmode="text"
                 onkeydown="if(event.key==='Enter') rectifySingleProductStock('${p.id}')"
-                placeholder="+2, -1 o stock real..."
-                class="w-full border rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white" />
-              <button onclick="rectifySingleProductStock('${p.id}')" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 rounded-lg shrink-0">
-                Rectificar
+                placeholder="+2, -1 o stock..."
+                class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
+              <button type="button" onclick="rectifySingleProductStock('${p.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-2.5 rounded-lg shrink-0">
+                Ajustar
               </button>
-            </div>
-            <p class="text-[10px] text-slate-400">Solo corrige esta soda sin borrar las demás.</p>
-          </div>
-
-          <div class="bg-slate-50 p-3 rounded-xl border flex items-center justify-between gap-3">
-            <div class="space-y-1.5">
-              <span class="block text-xs font-bold">QR Auto-Recorte</span>
-              <label class="cursor-pointer bg-indigo-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg inline-block">
-                ${p.qr_image ? 'Cambiar QR' : 'Subir QR'}
-                <input type="file" accept="image/*" onchange="uploadProductQR('${p.id}', event)" class="hidden" />
-              </label>
-              ${p.qr_image ? `<button onclick="removeProductQR('${p.id}')" class="bg-red-100 text-red-700 text-[11px] font-bold px-2 py-1.5 rounded-lg">Quitar</button>` : ''}
-            </div>
-            <div class="w-16 h-16 rounded-xl border bg-white flex items-center justify-center overflow-hidden shrink-0">
-              ${p.qr_image ? `<img src="${p.qr_image}" class="w-full h-full object-contain" />` : `<span class="text-[10px] text-slate-400">Auto</span>`}
             </div>
           </div>
         </div>
@@ -172,6 +164,7 @@ function renderSellerInventory() {
     `;
   }).join('');
 }
+
 function parseProductsCsvText(csvText) {
   const lines = csvText
     .split(/\r?\n/)
@@ -231,6 +224,7 @@ function parseProductsCsvText(csvText) {
     })
     .filter((item) => item.name.length > 0);
 }
+
 let pendingCsvProducts = [];
 
 function openCsvPreviewModal(products) {
@@ -247,13 +241,13 @@ function openCsvPreviewModal(products) {
   tbody.innerHTML = products
     .map(
       (p) => `
-      <tr class="hover:bg-slate-50">
-        <td class="py-2.5 px-3 font-bold text-slate-900">${p.icon || '🥤'} ${p.name}</td>
-        <td class="py-2.5 px-3 text-slate-600">${p.description || '—'}</td>
+      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+        <td class="py-2.5 px-3 font-bold text-slate-900 dark:text-slate-100">${p.icon || '🥤'} ${p.name}</td>
+        <td class="py-2.5 px-3 text-slate-600 dark:text-slate-400">${p.description || '—'}</td>
         <td class="py-2.5 px-3 text-right font-semibold">${p.stock} u.</td>
-        <td class="py-2.5 px-3 text-right text-slate-600">${p.bought_units} u.</td>
-        <td class="py-2.5 px-3 text-right text-slate-700">Bs. ${Number(p.total_price || 0).toFixed(2)}</td>
-        <td class="py-2.5 px-3 text-right font-extrabold text-amber-700">Bs. ${Number(p.unit_cost || 0).toFixed(2)}</td>
+        <td class="py-2.5 px-3 text-right text-slate-600 dark:text-slate-400">${p.bought_units} u.</td>
+        <td class="py-2.5 px-3 text-right text-slate-700 dark:text-slate-300">Bs. ${Number(p.total_price || 0).toFixed(2)}</td>
+        <td class="py-2.5 px-3 text-right font-extrabold text-amber-600 dark:text-amber-400">Bs. ${Number(p.unit_cost || 0).toFixed(2)}</td>
       </tr>
     `
     )
@@ -317,12 +311,12 @@ async function confirmProductsCsvImport() {
 
 function renderManualSalesForm() {
   document.getElementById('manualSalesForm').innerHTML = state.products.map(p => `
-    <div class="flex items-center justify-between gap-3 bg-slate-50 border rounded-xl p-3">
+    <div class="flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-3">
       <div>
-        <p class="font-extrabold text-sm">${p.icon || '🥤'} ${p.name}</p>
-        <p class="text-xs text-slate-500">Bs. ${Number(p.price).toFixed(2)} · Stock: <strong>${p.stock}</strong></p>
+        <p class="font-extrabold text-sm text-slate-900 dark:text-slate-100">${p.icon || '🥤'} ${p.name}</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Bs. ${Number(p.price).toFixed(2)} · Stock: <strong>${p.stock}</strong></p>
       </div>
-      <input type="number" min="0" max="${p.stock}" value="0" data-product-id="${p.id}" oninput="updateManualPreview()" class="manual-qty-input w-20 border rounded-xl px-2.5 py-2 text-center font-extrabold text-sm bg-white" />
+      <input type="number" min="0" max="${p.stock}" value="0" data-product-id="${p.id}" oninput="updateManualPreview()" class="manual-qty-input w-20 border border-slate-300 dark:border-slate-600 rounded-xl px-2.5 py-2 text-center font-extrabold text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
     </div>
   `).join('');
   updateManualPreview();
@@ -446,8 +440,8 @@ function uploadBlankCreditQR(event) {
       headers: sellerHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ credit_qr_image: dataUrl })
     });
-    if (!res.ok) return showToast('Error al guardar el QR de fiados');
-    showToast(detected ? 'QR en blanco recortado y guardado.' : 'QR en blanco guardado.');
+    if (!res.ok) return showToast('Error al guardar el QR general');
+    showToast(detected ? 'QR general recortado y guardado.' : 'QR general guardado.');
     await fetchSellerBootstrap();
   });
 }
@@ -459,7 +453,7 @@ async function removeBlankCreditQR() {
     headers: sellerHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ credit_qr_image: '' })
   });
-  showToast('QR en blanco eliminado.');
+  showToast('QR general eliminado.');
   await fetchSellerBootstrap();
 }
 
@@ -481,19 +475,17 @@ async function updateProductPrice(id) {
   showToast('Precio de venta actualizado en BD.');
 }
 
-function uploadProductQR(id, event) {
-  if (!isSellerUnlocked) return showToast('Acceso restringido al vendedor.');
-  const file = event.target.files[0];
-  if (!file) return;
-  processQrFileToDataUrl(file, async (dataUrl, detected) => {
-    await patchProduct(id, { qr_image: dataUrl });
-    showToast(detected ? 'QR recortado y ampliado automáticamente.' : 'QR ampliado (no se detectó borde automático).');
+async function updateProductCost(id) {
+  const costVal = parseFloat(document.getElementById(`costInput_${id}`)?.value);
+  if (Number.isNaN(costVal) || costVal < 0) return showToast('Costo unitario inválido');
+  const res = await fetch(`${API_BASE_URL}/products/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: sellerHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ cost_price: costVal })
   });
-}
-
-async function removeProductQR(id) {
-  await patchProduct(id, { qr_image: '' });
-  showToast('QR eliminado.');
+  if (!res.ok) return showToast('Error al actualizar el costo');
+  showToast('Costo unitario actualizado.');
+  await fetchSellerBootstrap();
 }
 
 function openAddProductModal() {
@@ -510,15 +502,17 @@ async function addNewProduct() {
   const name = document.getElementById('newProdName').value.trim();
   const description = document.getElementById('newProdDesc').value.trim();
   const price = parseFloat(document.getElementById('newProdPrice').value);
+  const costPrice = Math.max(0, parseFloat(document.getElementById('newProdCost')?.value) || 0);
   const stock = parseInt(document.getElementById('newProdStock').value);
   if (!name || isNaN(price) || price <= 0 || isNaN(stock) || stock < 0) return showToast('Completa bien los datos');
 
   const res = await fetch(`${API_BASE_URL}/products`, {
     method: 'POST',
     headers: sellerHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ name, description, price, costPrice: 0, stock })
+    body: JSON.stringify({ name, description, price, costPrice, stock })
   });
   if (!res.ok) return showToast('Error al crear');
+  if (document.getElementById('newProdCost')) document.getElementById('newProdCost').value = '';
   closeAddProductModal();
   showToast('Variedad agregada.');
   await fetchSellerBootstrap();

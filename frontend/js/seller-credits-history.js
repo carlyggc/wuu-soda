@@ -2,6 +2,41 @@ let selectedProductIds = new Set();
 let selectedPurchaseIds = new Set();
 let currentCreditPay = { mode: 'item', creditId: null, customerName: '', maxDebt: 0, method: 'Efectivo' };
 
+function isCreditPaymentRow(saleRow) {
+  const name = String(saleRow?.product_name || '');
+  return saleRow?.product_id === 'credit-payment' || /^Abono fiado:/i.test(name) || /\(Fiado:/i.test(name);
+}
+
+function getCreditProratedCost(saleRow) {
+  const paymentAmount = Number(saleRow?.total || 0);
+  if (paymentAmount <= 0) return 0;
+
+  const prod = state.products.find(p => p.id === saleRow.product_id);
+  const unitPrice = prod ? Number(prod.price || 0) : 0;
+  const unitCost = prod ? Number(prod.cost_price || 0) : 0;
+
+  if (unitPrice > 0 && unitCost > 0) {
+    return Number((paymentAmount * (unitCost / unitPrice)).toFixed(2));
+  }
+  return 0;
+}
+
+const _baseGetSaleCost = typeof getSaleCost === 'function' ? getSaleCost : null;
+function getSaleCost(s) {
+  if (isCreditPaymentRow(s)) {
+    return getCreditProratedCost(s);
+  }
+  if (_baseGetSaleCost) return _baseGetSaleCost(s);
+  const qty = Number(s.qty || 1);
+  return Number((Number(s.unit_cost || 0) * qty).toFixed(2));
+}
+
+function getSaleProfit(s) {
+  const tot = Number(s.total || 0);
+  const cost = getSaleCost(s);
+  return Number((tot - cost).toFixed(2));
+}
+
 function renderCreditProductSelect() {
   const sel = document.getElementById('creditProductSelect');
   if (!sel) return;
@@ -76,18 +111,18 @@ function renderCredits() {
     summaryBox.innerHTML = matchingPersons.slice(0, 6).map(p => {
       const safeName = p.name.replace(/'/g, "\\'");
       return `
-        <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 flex flex-col justify-between gap-2">
+        <div class="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl p-3 flex flex-col justify-between gap-2">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <p class="font-extrabold text-sm text-slate-900">${p.name}</p>
-              <p class="text-[11px] text-amber-800">${p.countPending} fiado(s) pendiente(s)</p>
+              <p class="font-extrabold text-sm text-slate-900 dark:text-slate-100">${p.name}</p>
+              <p class="text-[11px] text-amber-800 dark:text-amber-300">${p.countPending} fiado(s) pendiente(s)</p>
             </div>
             <div class="text-right">
-              <span class="text-[10px] font-bold uppercase text-amber-700 block">Debe en total</span>
+              <span class="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400 block">Debe en total</span>
               <span class="text-base font-extrabold text-rose-600">Bs. ${p.pendingTotal.toFixed(2)}</span>
             </div>
           </div>
-          <button onclick="openPersonCreditPayModal('${safeName}', ${p.pendingTotal})"
+          <button type="button" onclick="openPersonCreditPayModal('${safeName}', ${p.pendingTotal})"
             class="w-full bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold py-1.5 rounded-lg">
             Abonar / Cancelar Cuenta
           </button>
@@ -95,7 +130,7 @@ function renderCredits() {
       `;
     }).join('');
   } else {
-    summaryBox.innerHTML = `<div class="col-span-full text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">Sin saldos pendientes para mostrar.</div>`;
+    summaryBox.innerHTML = `<div class="col-span-full text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-3">Sin saldos pendientes para mostrar.</div>`;
   }
 
   if (!filteredCredits.length) {
@@ -109,33 +144,36 @@ function renderCredits() {
     const isPaid = c.status === 'pagado' || pending <= 0.009;
     const personTotal = totalsByPerson.get(String(c.customer_name || '').trim().toLowerCase())?.pendingTotal || 0;
     const safeName = c.customer_name.replace(/'/g, "\\'");
+    const prod = state.products.find(p => p.id === c.product_id);
+    const estCost = Number(((prod ? Number(prod.cost_price || 0) : 0) * Number(c.qty || 1)).toFixed(2));
 
     return `
-      <div class="border ${isPaid ? 'border-slate-200 bg-slate-50' : 'border-amber-300 bg-white'} rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="border ${isPaid ? 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50' : 'border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900'} rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="space-y-0.5">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="font-extrabold text-sm text-slate-900">${c.customer_name}</span>
+            <span class="font-extrabold text-sm text-slate-900 dark:text-slate-100">${c.customer_name}</span>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">
               ${isPaid ? 'Cancelado' : (paidSoFar > 0 ? 'Abono parcial' : 'Pendiente')}
             </span>
-            <span class="text-[11px] text-slate-500">${c.date_str} · ${c.time_str}</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">${c.date_str} · ${c.time_str}</span>
           </div>
-          <p class="text-xs font-semibold text-slate-700">
+          <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">
             ${c.qty}x ${c.product_name} · Total: <strong>Bs. ${Number(c.total).toFixed(2)}</strong>
-            ${paidSoFar > 0 && !isPaid ? ` · <span class="text-emerald-700">Abonado: Bs. ${paidSoFar.toFixed(2)}</span>` : ''}
+            · <span class="text-amber-600 dark:text-amber-400">Costo ref.: Bs. ${estCost.toFixed(2)}</span>
+            ${paidSoFar > 0 && !isPaid ? ` · <span class="text-emerald-700 dark:text-emerald-400">Abonado: Bs. ${paidSoFar.toFixed(2)}</span>` : ''}
           </p>
-          ${c.note ? `<p class="text-[11px] text-slate-500">Nota: ${c.note}</p>` : ''}
+          ${c.note ? `<p class="text-[11px] text-slate-500 dark:text-slate-400">Nota: ${c.note}</p>` : ''}
         </div>
 
         <div class="flex items-center justify-between sm:justify-end gap-3">
           <div class="text-right">
-            <span class="text-[10px] text-slate-500 block">${isPaid ? 'Pagado' : 'Debe ítem / Total persona'}</span>
+            <span class="text-[10px] text-slate-500 dark:text-slate-400 block">${isPaid ? 'Pagado' : 'Debe ítem / Total persona'}</span>
             <span class="text-sm font-extrabold ${isPaid ? 'text-emerald-600' : 'text-rose-600'}">
               ${isPaid ? `Bs. ${Number(c.total).toFixed(2)}` : `Bs. ${pending.toFixed(2)} / Bs. ${personTotal.toFixed(2)}`}
             </span>
           </div>
           ${!isPaid ? `
-            <button onclick="openItemCreditPayModal('${c.id}', '${safeName}', ${pending})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">
+            <button type="button" onclick="openItemCreditPayModal('${c.id}', '${safeName}', ${pending})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">
               Abonar / Cancelar
             </button>
           ` : ''}
@@ -203,7 +241,7 @@ function selectCreditPayMethod(method) {
     const id = m === 'Efectivo' ? 'credMethodCash' : m === 'QR' ? 'credMethodQR' : 'credMethodTransfer';
     document.getElementById(id).className = m === currentCreditPay.method
       ? 'py-2 px-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-extrabold text-xs'
-      : 'py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs';
+      : 'py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs';
   });
 
   const qrBox = document.getElementById('creditPayQrBox');
@@ -222,11 +260,13 @@ function selectCreditPayMethod(method) {
       blankImg.classList.add('hidden');
       genDiv.classList.remove('hidden');
       genDiv.innerHTML = '';
-      new QRCode(genDiv, {
-        text: `WUU SODA FIADO|${state.settings.owner_name}|CTA:${state.settings.account_number}|${currentCreditPay.customerName}`,
-        width: 210,
-        height: 210
-      });
+      if (window.QRCode) {
+        new QRCode(genDiv, {
+          text: `WUU SODA FIADO|${state.settings.owner_name}|CTA:${state.settings.account_number}|${currentCreditPay.customerName}`,
+          width: 210,
+          height: 210
+        });
+      }
     }
   } else if (currentCreditPay.method === 'Transferencia') {
     document.getElementById('creditTransferBank').textContent = state.settings.bank_name || 'Banco';
@@ -269,20 +309,21 @@ async function submitCreditPayment() {
 
 function openBlankCreditQrModal() {
   if (!isSellerUnlocked) return showToast('Acceso restringido al vendedor.');
-  const imgEl = document.getElementById('blankQrOnlyImg');
-  const fallbackEl = document.getElementById('blankQrOnlyFallback');
+  const container = document.getElementById('blankQrOnlyContainer');
+  if (!container) return;
+  container.innerHTML = '';
+
   if (state.settings.credit_qr_image) {
-    imgEl.src = state.settings.credit_qr_image;
-    imgEl.classList.remove('hidden');
-    fallbackEl.classList.add('hidden');
-  } else {
-    imgEl.classList.add('hidden');
-    fallbackEl.classList.remove('hidden');
-    fallbackEl.innerHTML = '';
-    new QRCode(fallbackEl, {
-      text: `WUU SODA FIADOS|${state.settings.owner_name}|CTA:${state.settings.account_number}`,
-      width: 240,
-      height: 240
+    const img = document.createElement('img');
+    img.src = state.settings.credit_qr_image;
+    img.alt = 'QR General';
+    img.className = 'w-64 h-64 object-contain rounded-xl bg-white mx-auto';
+    container.appendChild(img);
+  } else if (window.QRCode) {
+    new QRCode(container, {
+      text: `WUU SODA|${state.settings.owner_name}|CTA:${state.settings.account_number}`,
+      width: 220,
+      height: 220
     });
   }
   document.getElementById('blankQrOnlyModal').classList.remove('hidden');
@@ -504,12 +545,12 @@ function renderPurchasesList() {
     const isSelected = selectedPurchaseIds.has(p.id);
     return `
       <div onclick="togglePurchaseSelection('${p.id}')"
-        class="py-2.5 px-2.5 rounded-xl cursor-pointer transition flex flex-wrap items-center justify-between gap-2 ${isSelected ? 'bg-rose-50 ring-2 ring-rose-400' : 'hover:bg-slate-50'}">
+        class="py-2.5 px-2.5 rounded-xl cursor-pointer transition flex flex-wrap items-center justify-between gap-2 ${isSelected ? 'bg-rose-50 dark:bg-rose-950/40 ring-2 ring-rose-400' : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'}">
         <div class="flex items-center gap-2 flex-wrap">
-          <span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] font-extrabold ${isSelected ? 'bg-rose-600 border-rose-600 text-white' : 'border-slate-300 bg-white'}">${isSelected ? '✓' : ''}</span>
-          <span class="font-bold text-slate-800">${p.date_str} ${p.time_str}</span> ·
-          <span class="font-extrabold text-indigo-700">${p.qty}x ${p.product_name}</span>
-          <span class="text-amber-600 font-semibold">(costo: Bs. ${Number(p.unit_cost).toFixed(2)} c/u)</span>
+          <span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] font-extrabold ${isSelected ? 'bg-rose-600 border-rose-600 text-white' : 'border-slate-300 bg-white text-slate-900'}">${isSelected ? '✓' : ''}</span>
+          <span class="font-bold text-slate-800 dark:text-slate-200">${p.date_str} ${p.time_str}</span> ·
+          <span class="font-extrabold text-indigo-700 dark:text-indigo-400">${p.qty}x ${p.product_name}</span>
+          <span class="text-amber-600 dark:text-amber-400 font-semibold">(costo: Bs. ${Number(p.unit_cost).toFixed(2)} c/u)</span>
           ${p.supplier_note ? `<span class="text-slate-400">· ${p.supplier_note}</span>` : ''}
         </div>
         <span class="font-extrabold text-rose-600">Compra: Bs. ${Number(p.total_cost).toFixed(2)}</span>
@@ -549,12 +590,12 @@ function renderProfitPerProduct() {
     const isSelected = selectedProductIds.has(p.id) || sodaFilter === p.id;
     return `
       <div onclick="toggleProductSelection('${p.id}')"
-        class="rounded-xl p-2.5 cursor-pointer transition border ${isSelected ? 'bg-emerald-100 border-emerald-600 ring-2 ring-emerald-500' : 'bg-white border-emerald-200 hover:border-emerald-400'}">
+        class="rounded-xl p-2.5 cursor-pointer transition border ${isSelected ? 'bg-emerald-100 dark:bg-emerald-950 border-emerald-600 ring-2 ring-emerald-500' : 'bg-white dark:bg-slate-900 border-emerald-200 dark:border-emerald-900 hover:border-emerald-400'}">
         <div class="flex items-center justify-between gap-1">
-          <p class="font-extrabold text-slate-900">${p.name}</p>
-          <span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] font-extrabold ${isSelected ? 'bg-emerald-700 border-emerald-700 text-white' : 'border-slate-300 bg-white'}">${isSelected ? '✓' : ''}</span>
+          <p class="font-extrabold text-slate-900 dark:text-slate-100">${p.name}</p>
+          <span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] font-extrabold ${isSelected ? 'bg-emerald-700 border-emerald-700 text-white' : 'border-slate-300 bg-white text-slate-900'}">${isSelected ? '✓' : ''}</span>
         </div>
-        <p class="text-slate-600">Costo/u.: <strong class="text-amber-600">Bs. ${cost.toFixed(2)}</strong> · Venta: <strong class="text-emerald-600">Bs. ${sell.toFixed(2)}</strong></p>
+        <p class="text-slate-600 dark:text-slate-400">Costo/u.: <strong class="text-amber-600 dark:text-amber-400">Bs. ${cost.toFixed(2)}</strong> · Venta: <strong class="text-emerald-600">Bs. ${sell.toFixed(2)}</strong></p>
         <p class="font-extrabold ${gain >= 0 ? 'text-emerald-600' : 'text-rose-600'}">Ganancia: Bs. ${gain.toFixed(2)} por soda</p>
       </div>
     `;
@@ -603,7 +644,7 @@ function renderHistory() {
   if (footCost) footCost.textContent = `Bs. ${filteredCost.toFixed(2)}`;
   if (footProfit) {
     footProfit.textContent = `Bs. ${filteredProfit.toFixed(2)}`;
-    footProfit.className = `py-2.5 pl-2 text-right font-extrabold ${filteredProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+    footProfit.className = `py-2.5 pl-2 text-right font-extrabold ${filteredProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600'}`;
   }
 
   renderProfitPerProduct();
@@ -615,9 +656,9 @@ function renderHistory() {
 
   let summaryText = 'Mostrando todas las fechas';
   if (dateFrom || dateTo) {
-    summaryText = `Rango: ${dateFrom || 'inicio'} hasta ${dateTo || 'hoy'} (${rows.length} ventas)`;
+    summaryText = `Rango: ${dateFrom || 'inicio'} hasta ${dateTo || 'hoy'} (${rows.length} registros)`;
   } else if (monthVal !== 'all') {
-    summaryText = `Mes: ${monthVal} (${rows.length} ventas)`;
+    summaryText = `Mes: ${monthVal} (${rows.length} registros)`;
   }
   document.getElementById('historyRangeSummary').textContent = summaryText;
 
@@ -637,10 +678,10 @@ function renderHistory() {
     const prof = getSaleProfit(s);
     return `
       <tr>
-        <td class="py-2.5 pr-2 whitespace-nowrap text-slate-600">${iso} <span class="text-[10px]">${s.time_str}</span></td>
-        <td class="py-2.5 px-2 font-bold">${s.product_name}</td>
+        <td class="py-2.5 pr-2 whitespace-nowrap text-slate-600 dark:text-slate-400">${iso} <span class="text-[10px]">${s.time_str}</span></td>
+        <td class="py-2.5 px-2 font-bold text-slate-900 dark:text-slate-100">${s.product_name}</td>
         <td class="py-2.5 px-2 font-bold">${s.qty}</td>
-        <td class="py-2.5 px-2"><span class="text-[10px] font-bold bg-slate-100 px-2 py-0.5 rounded-full">${method}</span></td>
+        <td class="py-2.5 px-2"><span class="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">${method}</span></td>
         <td class="py-2.5 px-2 text-right font-extrabold text-emerald-600">Bs. ${Number(s.total).toFixed(2)}</td>
         <td class="py-2.5 px-2 text-right font-bold text-amber-500">Bs. ${cTot.toFixed(2)}</td>
         <td class="py-2.5 pl-2 text-right font-extrabold ${prof >= 0 ? 'text-emerald-600' : 'text-rose-600'}">Bs. ${prof.toFixed(2)}</td>
@@ -649,23 +690,126 @@ function renderHistory() {
   }).join('');
 }
 
-function exportCSV() {
-  if (!isSellerUnlocked) return showToast('Acceso restringido al vendedor.');
-  const rowsToExport = getFilteredSales();
-  if (!rowsToExport.length) return showToast('Sin ventas para exportar con el filtro actual');
-  const headers = ['Fecha', 'Hora', 'Soda', 'Cantidad', 'Precio Venta', 'Costo Unit. Vigente', 'Total Venta', 'Costo Total', 'Ganancia', 'Metodo'];
-  const rows = rowsToExport.map(s => {
-    const effUnit = s.product_id ? getEffectiveUnitCostAt(s.product_id, s) : Number(s.unit_cost || 0);
-    return [
-      `"${toIsoDate(s) || s.date_str}"`, `"${s.time_str}"`, `"${s.product_name}"`,
-      s.qty, Number(s.unit_price).toFixed(2), effUnit.toFixed(2),
-      Number(s.total).toFixed(2), getSaleCost(s).toFixed(2), getSaleProfit(s).toFixed(2),
-      `"${normalizeSaleMethod(s.method)}"`
-    ];
+function getReportSummaryData() {
+  const rows = getFilteredSales();
+  let totalSale = 0;
+  let totalCost = 0;
+  let totalProfit = 0;
+
+  const mappedRows = rows.map(s => {
+    const saleVal = Number(s.total || 0);
+    const costVal = getSaleCost(s);
+    const profitVal = getSaleProfit(s);
+    totalSale += saleVal;
+    totalCost += costVal;
+    totalProfit += profitVal;
+
+    return {
+      dateTime: `${toIsoDate(s) || s.date_str || ''} ${s.time_str || ''}`.trim(),
+      detail: String(s.product_name || ''),
+      qty: Number(s.qty || 0),
+      method: normalizeSaleMethod(s.method),
+      sale: saleVal,
+      cost: costVal,
+      profit: profitVal
+    };
   });
-  const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-  a.download = `Wuu_Soda_Ventas_Ganancias_${new Date().toISOString().slice(0,10)}.csv`;
-  a.click();
+
+  return {
+    rows: mappedRows,
+    totalSale: Number(totalSale.toFixed(2)),
+    totalCost: Number(totalCost.toFixed(2)),
+    totalProfit: Number(totalProfit.toFixed(2)),
+    rangeLabel: document.getElementById('historyRangeSummary')?.textContent || 'Historial'
+  };
+}
+
+function openReportPdfPreview() {
+  if (!isSellerUnlocked) return showToast('Acceso restringido al vendedor.');
+  const report = getReportSummaryData();
+  if (!report.rows.length) return showToast('Sin registros para mostrar con el filtro actual.');
+
+  document.getElementById('pdfPreviewSubtitle').textContent = `${report.rangeLabel} · ${report.rows.length} registro(s)`;
+  document.getElementById('pdfPrevSale').textContent = `Bs. ${report.totalSale.toFixed(2)}`;
+  document.getElementById('pdfPrevCost').textContent = `Bs. ${report.totalCost.toFixed(2)}`;
+  document.getElementById('pdfPrevProfit').textContent = `Bs. ${report.totalProfit.toFixed(2)}`;
+
+  document.getElementById('pdfPreviewTableBody').innerHTML = report.rows.map(r => `
+    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+      <td class="py-2 px-3 whitespace-nowrap text-slate-600 dark:text-slate-400">${r.dateTime}</td>
+      <td class="py-2 px-3 font-bold text-slate-900 dark:text-slate-100">${r.detail}</td>
+      <td class="py-2 px-3 text-right font-semibold">${r.qty}</td>
+      <td class="py-2 px-3">${r.method}</td>
+      <td class="py-2 px-3 text-right font-extrabold text-emerald-600">Bs. ${r.sale.toFixed(2)}</td>
+      <td class="py-2 px-3 text-right font-bold text-amber-500">Bs. ${r.cost.toFixed(2)}</td>
+      <td class="py-2 px-3 text-right font-extrabold ${r.profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">Bs. ${r.profit.toFixed(2)}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('pdfPreviewModal').classList.remove('hidden');
+}
+
+function closeReportPdfPreview() {
+  document.getElementById('pdfPreviewModal')?.classList.add('hidden');
+}
+
+function downloadReportPDF() {
+  if (!isSellerUnlocked) return showToast('Acceso restringido al vendedor.');
+  const report = getReportSummaryData();
+  if (!report.rows.length) return showToast('No hay datos para exportar en PDF.');
+
+  const jsPdfCtor = window.jspdf?.jsPDF;
+  if (!jsPdfCtor) {
+    return showToast('No se cargó la librería PDF. Recarga la página e inténtalo de nuevo.');
+  }
+
+  const doc = new jsPdfCtor({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+  const owner = state.settings?.owner_name || 'Wuu Soda';
+  const today = new Date().toISOString().slice(0, 10);
+
+  doc.setFontSize(16);
+  doc.text(`Reporte de Ventas, Costos y Ganancias - ${owner}`, 40, 45);
+
+  doc.setFontSize(10);
+  doc.setTextColor(90, 90, 90);
+  doc.text(`Filtro: ${report.rangeLabel} · Generado: ${today}`, 40, 63);
+
+  doc.setFontSize(11);
+  doc.setTextColor(20, 20, 20);
+  doc.text(
+    `Total Vendido: Bs. ${report.totalSale.toFixed(2)}   |   Costo Total: Bs. ${report.totalCost.toFixed(2)}   |   Ganancia Neta: Bs. ${report.totalProfit.toFixed(2)}`,
+    40,
+    84
+  );
+
+  if (typeof doc.autoTable === 'function') {
+    doc.autoTable({
+      startY: 100,
+      head: [['Fecha / Hora', 'Detalle / Soda', 'Cant.', 'Método', 'Venta', 'Costo', 'Ganancia']],
+      body: report.rows.map(r => [
+        r.dateTime,
+        r.detail,
+        String(r.qty),
+        r.method,
+        `Bs. ${r.sale.toFixed(2)}`,
+        `Bs. ${r.cost.toFixed(2)}`,
+        `Bs. ${r.profit.toFixed(2)}`
+      ]),
+      foot: [[
+        'TOTAL',
+        '',
+        '',
+        '',
+        `Bs. ${report.totalSale.toFixed(2)}`,
+        `Bs. ${report.totalCost.toFixed(2)}`,
+        `Bs. ${report.totalProfit.toFixed(2)}`
+      ]],
+      styles: { fontSize: 9, cellPadding: 5 },
+      headStyles: { fillColor: [225, 29, 72] },
+      footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' }
+    });
+  }
+
+  doc.save(`Reporte_Wuu_Soda_${today}.pdf`);
+  showToast('PDF descargado correctamente.');
 }

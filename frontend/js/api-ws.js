@@ -10,7 +10,27 @@ const API_BASE_URL = isLocalHost
   ? 'http://localhost:3000/api'
   : `${BACKEND_ORIGIN}/api`;
 
-let sellerPin = sessionStorage.getItem('wuu_seller_pin') || '';
+const safeStore = window.wuuSafeStorage || {
+  __mem: new Map(),
+  get(k) {
+    try { return window.localStorage.getItem(k); } catch (_) {}
+    try { return window.sessionStorage.getItem(k); } catch (_) {}
+    return this.__mem.has(k) ? this.__mem.get(k) : null;
+  },
+  set(k, v) {
+    const val = String(v);
+    this.__mem.set(k, val);
+    try { window.localStorage.setItem(k, val); } catch (_) {}
+    try { window.sessionStorage.setItem(k, val); } catch (_) {}
+  },
+  remove(k) {
+    this.__mem.delete(k);
+    try { window.localStorage.removeItem(k); } catch (_) {}
+    try { window.sessionStorage.removeItem(k); } catch (_) {}
+  }
+};
+
+let sellerPin = safeStore.get('wuu_seller_pin') || '';
 let isSellerUnlocked = false;
 
 let state = {
@@ -115,8 +135,9 @@ function sellerHeaders(extra = {}) {
 function exitSellerMode() {
   isSellerUnlocked = false;
   sellerPin = '';
-  sessionStorage.removeItem('wuu_seller_pin');
-  document.getElementById('appAccessQrBox').innerHTML = '';
+  safeStore.remove('wuu_seller_pin');
+  const qrBox = document.getElementById('appAccessQrBox');
+  if (qrBox) qrBox.innerHTML = '';
   applyRoleView();
   fetchPublicCatalog();
 }
@@ -171,15 +192,35 @@ function switchSellerSubtab(tabName) {
 }
 
 async function fetchPublicCatalog() {
+  const cachedRaw = safeStore.get('wuu_catalog_cache');
+  if (cachedRaw && state.products.length === 0) {
+    try {
+      const cached = JSON.parse(cachedRaw);
+      if (Array.isArray(cached.products) && cached.products.length > 0 && typeof renderBuyerProducts === 'function') {
+        state.products = cached.products;
+        state.settings = cached.settings || state.settings;
+        renderBuyerProducts();
+      }
+    } catch (_) {}
+  }
+
   try {
     const res = await fetch(`${API_BASE_URL}/public/catalog`);
     if (!res.ok) throw new Error('Error de servidor');
     const data = await res.json();
     state.products = data.products || [];
     state.settings = data.settings || state.settings;
-    renderBuyerProducts();
+    safeStore.set('wuu_catalog_cache', JSON.stringify({
+      products: state.products,
+      settings: state.settings
+    }));
+    if (typeof renderBuyerProducts === 'function') {
+      renderBuyerProducts();
+    }
   } catch {
-    showToast('Error al conectar con el backend de Wuu Soda.');
+    if (state.products.length === 0) {
+      showToast('Error al conectar con el backend de Wuu Soda.');
+    }
   }
 }
 
@@ -205,20 +246,19 @@ async function fetchSellerBootstrap() {
 }
 
 function refreshSellerUI() {
-  checkLowStockAlerts();
-  renderPurchaseProductSelect();
-  syncPurchaseCalcPreview();
-  renderSellerInventory();
-  renderManualSalesForm();
-  renderCreditProductSelect();
-  renderCredits();
-  populatePurchaseSodaFilter();
-  populateMonthFilter();
-  renderHistory();
-  renderSettingsForm();
+  if (typeof checkLowStockAlerts === 'function') checkLowStockAlerts();
+  if (typeof renderPurchaseProductSelect === 'function') renderPurchaseProductSelect();
+  if (typeof syncPurchaseCalcPreview === 'function') syncPurchaseCalcPreview();
+  if (typeof renderSellerInventory === 'function') renderSellerInventory();
+  if (typeof renderManualSalesForm === 'function') renderManualSalesForm();
+  if (typeof renderCreditProductSelect === 'function') renderCreditProductSelect();
+  if (typeof renderCredits === 'function') renderCredits();
+  if (typeof populatePurchaseSodaFilter === 'function') populatePurchaseSodaFilter();
+  if (typeof populateMonthFilter === 'function') populateMonthFilter();
+  if (typeof renderHistory === 'function') renderHistory();
+  if (typeof renderSettingsForm === 'function') renderSettingsForm();
 }
 
-let toastTimer;
 function showToast(message) {
   console.log('[Toast]:', message);
   const toastEl =
@@ -236,7 +276,6 @@ function showToast(message) {
     return;
   }
 
-  // Fallback discreto si no hay elemento toast en el DOM
   let floating = document.getElementById('wuuFallbackToast');
   if (!floating) {
     floating = document.createElement('div');
