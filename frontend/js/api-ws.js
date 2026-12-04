@@ -230,7 +230,10 @@ async function fetchSellerBootstrap() {
       headers: sellerHeaders()
     });
     if (res.status === 401) return exitSellerMode();
-    if (!res.ok) throw new Error('Error de servidor');
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`HTTP ${res.status}: ${errText}`);
+    }
     const data = await res.json();
     state = {
       products: data.products || [],
@@ -240,9 +243,33 @@ async function fetchSellerBootstrap() {
       settings: data.settings || state.settings
     };
     refreshSellerUI();
-  } catch {
+  } catch (err) {
+    console.error('[fetchSellerBootstrap error]:', err);
     showToast('Error al cargar el panel de vendedor.');
   }
+}
+
+function refreshSellerUI() {
+  const tasks = [
+    checkLowStockAlerts,
+    renderPurchaseProductSelect,
+    syncPurchaseCalcPreview,
+    renderSellerInventory,
+    renderManualSalesForm,
+    renderCreditProductSelect,
+    renderCredits,
+    populatePurchaseSodaFilter,
+    populateMonthFilter,
+    renderHistory,
+    renderSettingsForm
+  ];
+  tasks.forEach((fn) => {
+    try {
+      if (typeof fn === 'function') fn();
+    } catch (err) {
+      console.error(`[refreshSellerUI -> ${fn.name}]:`, err);
+    }
+  });
 }
 
 function refreshSellerUI() {
