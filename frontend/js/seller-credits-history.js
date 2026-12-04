@@ -26,7 +26,9 @@ function getSaleCost(s) {
   if (isCreditPaymentRow(s)) {
     return getCreditProratedCost(s);
   }
-  if (_baseGetSaleCost) return _baseGetSaleCost(s);
+  if (typeof getBaseSaleCost === 'function') {
+    return getBaseSaleCost(s);
+  }
   const qty = Number(s.qty || 1);
   return Number((Number(s.unit_cost || 0) * qty).toFixed(2));
 }

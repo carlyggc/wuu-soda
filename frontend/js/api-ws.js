@@ -112,7 +112,7 @@ function normalizeSaleMethod(method) {
   return 'Efectivo';
 }
 
-function getSaleCost(s) {
+function getBaseSaleCost(s) {
   const qty = Number(s.qty || 1);
   if (s.product_id) {
     const effUnitCost = getEffectiveUnitCostAt(s.product_id, s);
@@ -120,6 +120,10 @@ function getSaleCost(s) {
   }
   if (s.cost_total !== undefined && s.cost_total !== null) return Number(s.cost_total);
   return Number((Number(s.unit_cost || 0) * qty).toFixed(2));
+}
+
+function getSaleCost(s) {
+  return getBaseSaleCost(s);
 }
 
 function getSaleProfit(s) {
