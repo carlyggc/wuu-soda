@@ -1,0 +1,25 @@
+{
+  "products": [
+    {
+      "id": "prod-1",
+      "name": "Soda Clásica",
+      "description": "Refrescante y burbujeante",
+      "price": 5,
+      "cost_price": 2.5,
+      "stock": 20,
+      "icon": "🥤",
+      "color": "from-rose-500 to-red-600"
+    }
+  ],
+  "sales": [],
+  "purchases": [],
+  "credits": [],
+  "settings": {
+    "owner_name": "Wuu Soda",
+    "bank_name": "",
+    "account_number": "",
+    "low_stock_limit": 5,
+    "credit_qr_image": "",
+    "recovery_emails": []
+  }
+}

@@ -1,15 +1,11 @@
-FROM node:22-bookworm-slim
-
-RUN apt-get update && apt-get install -y python3 make g++ && rm -rf /var/lib/apt/lists/*
+FROM node:20-alpine
 
 WORKDIR /app
 
-COPY package.json ./
-RUN npm install --omit=dev
+COPY package*.json ./
+RUN npm ci --only=production || npm install --only=production
 
-COPY server.js ./
-
-RUN mkdir -p /data
+COPY . .
 
 EXPOSE 3000
 CMD ["npm", "start"]

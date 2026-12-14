@@ -2,1097 +2,527 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#e11d48" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🥤</text></svg>" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wuu Soda</title>
   <script>
-    window.tailwind = window.tailwind || {};
-    window.tailwind.config = { darkMode: 'class' };
-
-    window.__wuuStorage = new Map();
-    window.wuuSafeStorage = {
-      get(key) {
-        try {
-          return window.localStorage.getItem(key);
-        } catch (_) {
-          try {
-            return window.sessionStorage.getItem(key);
-          } catch (__) {
-            return window.__wuuStorage.has(key) ? window.__wuuStorage.get(key) : null;
-          }
+    (() => {
+      try {
+        const savedTheme =
+          localStorage.getItem('wuu_theme') ||
+          sessionStorage.getItem('wuu_theme') ||
+          'light';
+        if (savedTheme === 'dark') {
+          document.documentElement.classList.add('dark');
         }
-      },
-      set(key, val) {
-        const str = String(val);
-        window.__wuuStorage.set(key, str);
-        try { window.localStorage.setItem(key, str); } catch (_) {}
-        try { window.sessionStorage.setItem(key, str); } catch (_) {}
-      },
-      remove(key) {
-        window.__wuuStorage.delete(key);
-        try { window.localStorage.removeItem(key); } catch (_) {}
-        try { window.sessionStorage.removeItem(key); } catch (_) {}
-      }
-    };
-
-    if (window.wuuSafeStorage.get('wuu_theme') === 'dark') {
-      document.documentElement.classList.add('dark');
-    }
+      } catch (_) {}
+    })();
   </script>
-  <script>
-  tailwind = { config: { darkMode: 'class' } };</script>
-<script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="stylesheet" href="output.css" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors">
+<body class="bg-gradient-to-br from-rose-50 via-amber-50/40 to-slate-100 text-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100 min-h-screen text-sm sm:text-base transition-colors duration-200">
 
-  <!-- Encabezado Cliente -->
-  <header id="buyerHeader" class="bg-gradient-to-r from-rose-600 to-red-600 text-white sticky top-0 z-40 shadow-md">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="bg-white/20 p-2 rounded-xl">🥤</div>
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-[9999] max-w-sm rounded-2xl bg-slate-900 text-white px-4 py-3 text-xs font-bold shadow-xl"></div>
+
+  <!-- Header Comprador -->
+  <header id="buyerHeader" class="sticky top-0 z-30 bg-gradient-to-r from-rose-600 via-red-600 to-orange-500 dark:from-slate-900 dark:via-rose-950 dark:to-slate-900 text-white shadow-md px-3 sm:px-5 py-3">
+    <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl drop-shadow">🥤</span>
         <div>
-          <h1 class="font-extrabold text-lg leading-tight">Wuu <span class="text-amber-300">Soda</span></h1>
-          <p class="text-[11px] text-rose-100 font-medium">Elige tu soda y paga rápido</p>
+          <span class="font-black text-xl tracking-tight block leading-none">Wuu Soda</span>
+          <span class="text-[11px] font-semibold text-rose-100">Refrescos fríos al instante</span>
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <button type="button" onclick="toggleDarkMode()" aria-label="Cambiar tema"
-          class="bg-white/15 hover:bg-white/25 text-white px-2.5 py-2 rounded-xl text-xs font-bold">
-          <span class="wuu-theme-icon">🌙</span>
+        <button type="button" onclick="toggleDarkMode()" class="theme-toggle-btn bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold px-3.5 py-2 rounded-xl border border-white/25 backdrop-blur-xs">
+          🌙 Noche
         </button>
-        <button type="button" onclick="openSellerPinModal()" class="bg-white/15 hover:bg-white/25 text-white px-3 py-2 rounded-xl text-xs font-bold">
-          🔒 Vendedor
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Encabezado Vendedor -->
-  <header id="sellerHeader" class="hidden bg-slate-900 dark:bg-slate-950 border-b border-slate-800 text-white sticky top-0 z-40 shadow-md">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
-      <div>
-        <h1 class="font-extrabold text-lg leading-tight">Wuu <span class="text-amber-300">Soda</span> · Vendedor</h1>
-        <p class="text-[11px] text-slate-300 font-medium">Compras, stock, precios, fiados y ganancia neta</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <span id="sellerLowBadge" class="hidden bg-amber-400 text-slate-950 text-[11px] font-extrabold px-2.5 py-1 rounded-full"></span>
-        <button type="button" onclick="toggleDarkMode()" aria-label="Cambiar tema"
-          class="bg-white/10 hover:bg-white/20 text-white px-2.5 py-2 rounded-xl text-xs font-bold">
-          <span class="wuu-theme-icon">🌙</span>
-        </button>
-        <button type="button" onclick="exitSellerMode()" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">
-          Salir a Cliente
+        <button type="button" onclick="openSellerPinModal()" class="bg-slate-950/85 hover:bg-slate-950 text-white text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl shadow">
+          Modo Vendedor
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Banner de Alerta de Stock Bajo -->
-  <div id="lowStockBanner" class="hidden bg-amber-50 dark:bg-amber-950/60 border-b-2 border-amber-400 px-4 py-2.5">
-    <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2 text-amber-900 dark:text-amber-200 text-xs sm:text-sm font-semibold">
-        <span>⚠️</span>
-        <span id="lowStockText"></span>
+  <!-- Header Vendedor -->
+  <header id="sellerHeader" class="hidden sticky top-0 z-30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-md px-3 sm:px-5 py-3">
+    <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="text-2xl">🛠️</span>
+        <div class="min-w-0">
+          <span class="font-black text-base sm:text-lg block leading-none truncate">Panel Vendedor · Wuu Soda</span>
+          <span class="text-[11px] text-indigo-200 font-semibold">Gestión de inventario, ventas y fiados</span>
+        </div>
+        <span id="sellerLowBadge" class="hidden text-xs font-extrabold bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full shrink-0"></span>
       </div>
-      <button type="button" onclick="switchSellerSubtab('inventory')" class="shrink-0 bg-amber-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="toggleDarkMode()" class="theme-toggle-btn bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-extrabold px-3.5 py-2 rounded-xl border border-white/20">
+          🌙 Noche
+        </button>
+        <button type="button" onclick="exitSellerMode()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold px-3.5 py-2 rounded-xl shadow">
+          Salir
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner Stock Bajo -->
+  <div id="lowStockBanner" class="hidden bg-amber-100 dark:bg-amber-950/70 border-b border-amber-300 dark:border-amber-800 px-3 sm:px-5 py-2.5">
+    <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
+      <span id="lowStockText" class="text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-200"></span>
+      <button type="button" class="bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-extrabold px-3.5 py-1.5 rounded-xl shrink-0">
         Reponer
       </button>
     </div>
   </div>
 
-  <!-- Contenido Principal -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 pb-24">
-    <!-- Vista Exclusiva del Cliente -->
-    <section id="viewBuyer" class="space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-slate-100">Elige tu Soda</h2>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Selecciona tu bebida y paga con QR, Transferencia o Efectivo</p>
-        </div>
-        <span class="text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 px-3 py-1 rounded-full">Precios en Bs.</span>
-      </div>
+  <!-- Vista Comprador -->
+  <main id="viewBuyer" class="max-w-[1440px] mx-auto p-3 sm:p-5">
+    <div id="buyerProductGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+  </main>
 
-      <div id="buyerProductGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 animate-pulse space-y-3">
-          <div class="h-20 rounded-2xl bg-slate-200 dark:bg-slate-800"></div>
-          <div class="h-4 w-2/3 rounded bg-slate-200 dark:bg-slate-800"></div>
-          <div class="h-3 w-1/2 rounded bg-slate-200 dark:bg-slate-800"></div>
+  <!-- Vista Vendedor -->
+  <main id="viewSeller" class="hidden max-w-[1440px] mx-auto p-3 sm:p-5 space-y-4">
+
+    <!-- Pantalla Principal de Bloques -->
+    <section id="sellerLauncherGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <button type="button" onclick="openSellerModule('inventory')" class="group text-left bg-gradient-to-br from-rose-500 to-red-600 text-white rounded-3xl p-6 shadow-md hover:shadow-xl hover:-translate-y-0.5 transition">
+        <div class="flex items-center justify-between">
+          <span class="text-4xl">📦</span>
+          <span class="text-xs font-extrabold bg-black/20 px-3 py-1 rounded-full">Entrar →</span>
         </div>
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 animate-pulse space-y-3">
-          <div class="h-20 rounded-2xl bg-slate-200 dark:bg-slate-800"></div>
-          <div class="h-4 w-2/3 rounded bg-slate-200 dark:bg-slate-800"></div>
-          <div class="h-3 w-1/2 rounded bg-slate-200 dark:bg-slate-800"></div>
+        <h2 class="mt-4 font-black text-xl">Inventario</h2>
+        <p class="mt-1 text-xs sm:text-sm text-rose-100">Stock, precios de venta, costo por botella, compras y CSV.</p>
+      </button>
+
+      <button type="button" onclick="openSellerModule('manual')" class="group text-left bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-3xl p-6 shadow-md hover:shadow-xl hover:-translate-y-0.5 transition">
+        <div class="flex items-center justify-between">
+          <span class="text-4xl">🧾</span>
+          <span class="text-xs font-extrabold bg-black/20 px-3 py-1 rounded-full">Entrar →</span>
         </div>
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 animate-pulse space-y-3">
-          <div class="h-20 rounded-2xl bg-slate-200 dark:bg-slate-800"></div>
-          <div class="h-4 w-2/3 rounded bg-slate-200 dark:bg-slate-800"></div>
-          <div class="h-3 w-1/2 rounded bg-slate-200 dark:bg-slate-800"></div>
+        <h2 class="mt-4 font-black text-xl">Venta Manual</h2>
+        <p class="mt-1 text-xs sm:text-sm text-emerald-100">Registra ventas rápidas descontando stock automáticamente.</p>
+      </button>
+
+      <button type="button" onclick="openSellerModule('credits')" class="group text-left bg-gradient-to-br from-indigo-500 to-violet-600 text-white rounded-3xl p-6 shadow-md hover:shadow-xl hover:-translate-y-0.5 transition">
+        <div class="flex items-center justify-between">
+          <span class="text-4xl">📒</span>
+          <span class="text-xs font-extrabold bg-black/20 px-3 py-1 rounded-full">Entrar →</span>
         </div>
-      </div>
+        <h2 class="mt-4 font-black text-xl">Fiados / Créditos</h2>
+        <p class="mt-1 text-xs sm:text-sm text-indigo-100">Acumula deudas por cliente, abona por partes o liquida todo.</p>
+      </button>
+
+      <button type="button" onclick="openSellerModule('history')" class="group text-left bg-gradient-to-br from-amber-500 to-orange-600 text-white rounded-3xl p-6 shadow-md hover:shadow-xl hover:-translate-y-0.5 transition">
+        <div class="flex items-center justify-between">
+          <span class="text-4xl">📊</span>
+          <span class="text-xs font-extrabold bg-black/20 px-3 py-1 rounded-full">Entrar →</span>
+        </div>
+        <h2 class="mt-4 font-black text-xl">Historial y Reportes</h2>
+        <p class="mt-1 text-xs sm:text-sm text-amber-100">Tablas de ventas y compras por fecha, vista previa y exportar PDF.</p>
+      </button>
+
+      <button type="button" onclick="openSellerModule('settings')" class="group text-left bg-gradient-to-br from-slate-700 to-slate-900 text-white rounded-3xl p-6 shadow-md hover:shadow-xl hover:-translate-y-0.5 transition">
+        <div class="flex items-center justify-between">
+          <span class="text-4xl">⚙️</span>
+          <span class="text-xs font-extrabold bg-white/15 px-3 py-1 rounded-full">Entrar →</span>
+        </div>
+        <h2 class="mt-4 font-black text-xl">Configuración y QR</h2>
+        <p class="mt-1 text-xs sm:text-sm text-slate-300">QR de cobro, QR de acceso a la app, correos y PIN.</p>
+      </button>
     </section>
 
-    <section id="viewSeller" class="hidden space-y-5">
-      <div id="sellerActiveBar" class="hidden flex items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-2.5 shadow-sm">
-        <button type="button" onclick="showSellerLauncher()"
-          class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-3.5 py-2 rounded-xl transition">
-          <span>←</span>
-          <span>Volver atras</span>
-        </button>
-        <span id="sellerCurrentModuleTitle" class="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wide"></span>
-      </div>
+    <!-- Barra única de regreso cuando estás dentro de un bloque -->
+    <div id="sellerActiveBar" class="hidden flex items-center justify-between gap-3 bg-white dark:bg-slate-900 border-2 border-indigo-200 dark:border-slate-700 rounded-2xl px-4 py-3 shadow-sm">
+      <button type="button" onclick="backToSellerBlocks()" class="px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-slate-900 dark:bg-indigo-600 text-white hover:opacity-90">
+        ← Volver a los bloques
+      </button>
+      <span id="sellerActiveModuleTitle" class="font-black text-sm sm:text-base text-slate-800 dark:text-slate-100"></span>
+    </div>
 
-      <!-- LANZADOR PRINCIPAL -->
-      <div id="sellerLauncherGrid" class="space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-slate-100">Panel del Vendedor</h2>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Elige una sección para gestionar tu negocio</p>
-          </div>
-          <span class="text-xs font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-3 py-1 rounded-full">5 módulos</span>
-        </div>
+    <!-- Contenedor exclusivo del bloque elegido -->
+    <div id="sellerModulesContainer" class="hidden space-y-4">
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          <div onclick="openSellerModule('inventory')"
-            class="cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col">
-            <div class="bg-gradient-to-r from-indigo-600 to-blue-600 px-5 py-4 flex items-center justify-between">
-              <span class="text-2xl">📦</span>
-              <span class="bg-black/20 text-white text-xs font-bold px-3 py-1 rounded-full">Stock y Costos</span>
-            </div>
-            <div class="p-5 flex-1">
-              <h3 class="text-lg font-extrabold text-slate-800 dark:text-slate-100">Inventario y Compras</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Reponer sodas, precios y costos de compra</p>
-            </div>
-            <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <span class="text-sm font-extrabold text-slate-800 dark:text-slate-200">Productos</span>
-              <button type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl">
-                Abrir
-              </button>
-            </div>
-          </div>
-
-          <div onclick="openSellerModule('manual')"
-            class="cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col">
-            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-4 flex items-center justify-between">
-              <span class="text-2xl">💵</span>
-              <span class="bg-black/20 text-white text-xs font-bold px-3 py-1 rounded-full">Venta rápida</span>
-            </div>
-            <div class="p-5 flex-1">
-              <h3 class="text-lg font-extrabold text-slate-800 dark:text-slate-100">Caja / Efectivo</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Registrar ventas en efectivo y cierre</p>
-            </div>
-            <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <span class="text-sm font-extrabold text-slate-800 dark:text-slate-200">Efectivo</span>
-              <button type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl">
-                Abrir
-              </button>
-            </div>
-          </div>
-
-          <div onclick="openSellerModule('credits')"
-            class="cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col">
-            <div class="bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-4 flex items-center justify-between">
-              <span class="text-2xl">🤝</span>
-              <span class="bg-black/20 text-white text-xs font-bold px-3 py-1 rounded-full">Deudas</span>
-            </div>
-            <div class="p-5 flex-1">
-              <h3 class="text-lg font-extrabold text-slate-800 dark:text-slate-100">Fiados</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Anotar fiados, costos y registrar abonos</p>
-            </div>
-            <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <span class="text-sm font-extrabold text-slate-800 dark:text-slate-200">Clientes</span>
-              <button type="button" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-2 rounded-xl">
-                Abrir
-              </button>
-            </div>
-          </div>
-
-          <div onclick="openSellerModule('history')"
-            class="cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col">
-            <div class="bg-gradient-to-r from-rose-600 to-red-600 px-5 py-4 flex items-center justify-between">
-              <span class="text-2xl">📊</span>
-              <span class="bg-black/20 text-white text-xs font-bold px-3 py-1 rounded-full">Ganancias</span>
-            </div>
-            <div class="p-5 flex-1">
-              <h3 class="text-lg font-extrabold text-slate-800 dark:text-slate-100">Historial y Reportes</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ventas, costos, ganancia neta y PDF</p>
-            </div>
-            <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <span class="text-sm font-extrabold text-slate-800 dark:text-slate-200">Balance</span>
-              <button type="button" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-xl">
-                Abrir
-              </button>
-            </div>
-          </div>
-
-          <div onclick="openSellerModule('settings')"
-            class="cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col">
-            <div class="bg-gradient-to-r from-slate-800 to-slate-900 px-5 py-4 flex items-center justify-between">
-              <span class="text-2xl">⚙️</span>
-              <span class="bg-white/15 text-white text-xs font-bold px-3 py-1 rounded-full">Seguridad</span>
-            </div>
-            <div class="p-5 flex-1">
-              <h3 class="text-lg font-extrabold text-slate-800 dark:text-slate-100">Ajustes y PIN</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Datos bancarios, correos, QR único y PIN</p>
-            </div>
-            <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <span class="text-sm font-extrabold text-slate-800 dark:text-slate-200">Configurar</span>
-              <button type="button" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl">
-                Abrir
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- BLOQUE 1: Inventario y Reposición -->
-      <div id="panelInventory" class="hidden space-y-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-800 dark:text-slate-100">Inventario y Stock</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Revisa existencias, precios de venta, costos y ganancias.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="document.getElementById('purchaseCardBox').classList.toggle('hidden')"
-              class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
-              + Registrar Compra
-            </button>
-            <button type="button" onclick="openAddProductModal()"
-              class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
-              + Nueva Soda
-            </button>
-            <label class="cursor-pointer bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5">
-              <span>📤 Importar CSV</span>
+      <!-- Panel Inventario -->
+      <section id="panelInventory" class="hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 border border-rose-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm flex flex-wrap gap-2 items-center justify-between">
+          <h2 class="font-black text-base sm:text-lg text-rose-700 dark:text-rose-400">📦 Inventario de Sodas</h2>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="openPurchaseCardFromBlock()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl">+ Registrar Compra</button>
+            <button type="button" onclick="openAddProductModal()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl">+ Nueva Soda</button>
+            <label class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl cursor-pointer">
+              Importar CSV
               <input id="importProductsCsvInput" type="file" accept=".csv,text/csv" onchange="handleProductsCsvUpload(event)" class="hidden" />
             </label>
           </div>
         </div>
 
-        <div id="purchaseCardBox" class="hidden bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-900 rounded-2xl p-4 shadow-sm space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-900 dark:text-slate-100">Registrar Compra / Reposición</h3>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400">Suma unidades al stock y actualiza el costo unitario vigente.</p>
-            </div>
-            <button type="button" onclick="document.getElementById('purchaseCardBox').classList.add('hidden')"
-              class="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 px-2 py-1">
-              ✕ Ocultar
-            </button>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Soda</label>
-              <select id="purchaseProductSelect" onchange="syncPurchaseCalcPreview()" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white dark:bg-slate-800 dark:text-slate-100"></select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Cantidad comprada</label>
-              <input id="purchaseQtyInput" type="number" min="1" value="6" oninput="syncPurchaseCalcPreview()"
-                class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold bg-white dark:bg-slate-800 dark:text-slate-100" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Costo total (Bs.)</label>
-              <input id="purchaseTotalCostInput" type="number" step="0.5" min="0" placeholder="Ej. 18.00" oninput="syncPurchaseCalcPreview()"
-                class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold bg-white dark:bg-slate-800 dark:text-slate-100" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Nota (opcional)</label>
-              <input id="purchaseNoteInput" type="text" placeholder="Ej. Paquete de 6"
-                class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs bg-white dark:bg-slate-800 dark:text-slate-100" />
-            </div>
-          </div>
-
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
-            <p id="purchaseCalcPreview" class="text-xs font-bold text-indigo-900 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/60 px-3 py-1.5 rounded-xl">
-              Cálculo interno: Bs. 0.00 por soda · Ganancia estimada por soda: Bs. 0.00
-            </p>
-            <button type="button" onclick="recordSupplierPurchase()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shrink-0">
-              Guardar Compra
-            </button>
-          </div>
+        <div id="purchaseCardBox" class="hidden">
+          <select id="purchaseProductSelect" onchange="syncPurchaseCalcPreview()"></select>
+          <input id="purchaseQtyInput" type="number" min="1" value="24" oninput="syncPurchaseCalcPreview()" />
+          <input id="purchaseTotalCostInput" type="number" step="0.1" min="0" oninput="syncPurchaseCalcPreview()" />
+          <input id="purchaseNoteInput" type="text" />
+          <div id="purchaseCalcPreview"></div>
         </div>
 
-        <div id="sellerInventoryList" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
-      </div>
+        <div id="sellerInventoryList"></div>
+      </section>
 
-      <!-- BLOQUE 2: Caja / Ventas en Efectivo -->
-      <div id="panelManual" class="hidden space-y-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+      <!-- Panel Venta Manual -->
+      <section id="panelManual" class="hidden bg-white dark:bg-slate-900 border border-emerald-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-black text-base sm:text-lg text-emerald-700 dark:text-emerald-400">🧾 Registrar Venta Manual</h2>
+          <span id="manualPreviewTotal" class="font-black text-lg text-emerald-600">Bs. 0.00</span>
+        </div>
+        <div id="manualSalesForm"></div>
+        <button type="button" onclick="saveManualSales()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm px-5 py-3 rounded-xl shadow">
+          Guardar Venta Manual
+        </button>
+      </section>
+
+      <!-- Panel Fiados -->
+      <section id="panelCredits" class="hidden bg-white dark:bg-slate-900 border border-indigo-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-lg font-extrabold text-slate-800 dark:text-slate-100">Venta en Efectivo</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Registra ventas en efectivo y descuenta del stock.</p>
+            <h2 class="font-black text-base sm:text-lg text-indigo-700 dark:text-indigo-400">📒 Fiados / Créditos Acumulados</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Si escribes el mismo nombre o alias, las sodas se acumulan en su cuenta.</p>
           </div>
-          <div id="manualSalesForm" class="space-y-3"></div>
-          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span class="text-xs text-slate-500 dark:text-slate-400 block">Total en efectivo:</span>
-              <span id="manualPreviewTotal" class="text-xl font-extrabold text-emerald-600">Bs. 0.00</span>
-            </div>
-            <button type="button" onclick="saveManualSales()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-5 py-3 rounded-xl">
-              Guardar Efectivo
-            </button>
-          </div>
+          <span id="creditsPendingSummary" class="text-xs sm:text-sm font-black bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 px-3 py-1.5 rounded-xl"></span>
         </div>
-      </div>
-
-      <!-- BLOQUE 3: Fiados -->
-      <div id="panelCredits" class="hidden space-y-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-lg font-extrabold text-slate-800 dark:text-slate-100">Anotar Fiado</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Registra quién llevó fiado, su costo y cuánto debe.</p>
-            </div>
-            <button type="button" onclick="openBlankCreditQrModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
-              📱 QR Único de Cobro
-            </button>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nombre o Apodo *</label>
-              <input id="creditCustomerName" type="text" placeholder="Ej. Luis, La Tía, Ana"
-                class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800 dark:text-slate-100" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Soda</label>
-              <select id="creditProductSelect" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800 dark:text-slate-100"></select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Cantidad</label>
-              <input id="creditQtyInput" type="number" min="1" value="1"
-                class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800 dark:text-slate-100" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nota (opcional)</label>
-              <input id="creditNoteInput" type="text" placeholder="Ej. Paga fin de mes"
-                class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800 dark:text-slate-100" />
-            </div>
-          </div>
-          <div class="flex justify-end">
-            <button type="button" onclick="saveCreditRecord()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl">
-              Registrar Fiado
-            </button>
-          </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <input id="creditClientName" type="text" placeholder="Nombre o alias (ej. Franco)" class="border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold bg-slate-50 dark:bg-slate-800" />
+          <select id="creditProductSelect" class="border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold bg-slate-50 dark:bg-slate-800"></select>
+          <input id="creditQtyInput" type="number" min="1" value="1" class="border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold bg-slate-50 dark:bg-slate-800" />
+          <button type="button" onclick="saveCreditRecord()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm px-4 py-2.5 rounded-xl shadow">
+            + Anotar Fiado
+          </button>
         </div>
+        <input id="creditNoteInput" type="text" placeholder="Nota opcional (ej. paga el viernes)" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800" />
+        <input id="creditSearchInput" type="text" oninput="renderCredits()" placeholder="Buscar cliente por nombre, alias o soda..." class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold bg-slate-50 dark:bg-slate-800" />
+        <div id="creditsList" class="space-y-3"></div>
+      </section>
 
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 class="text-base font-extrabold text-slate-800 dark:text-slate-100">Saldos y Cobros</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Busca por nombre o apodo y registra abonos o pagos.</p>
-            </div>
-            <div class="flex gap-2">
-              <input id="creditSearchInput" type="text" oninput="renderCredits()" placeholder="Buscar..."
-                class="border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-800 dark:text-slate-100" />
-              <select id="creditStatusFilter" onchange="renderCredits()" class="border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white dark:bg-slate-800 dark:text-slate-100">
-                <option value="pendiente">Pendientes</option>
-                <option value="all">Todos</option>
-                <option value="pagado">Cancelados</option>
-              </select>
-            </div>
-          </div>
-
-          <div id="creditPersonSummary" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
-          <div id="creditsListContainer" class="space-y-2.5"></div>
-        </div>
-      </div>
-
-      <!-- BLOQUE 4: Reportes / Historial y Ganancias -->
-      <div id="panelHistory" class="hidden space-y-4">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Vendido / Cobrado</p>
-            <p id="statFilteredMoney" class="text-lg sm:text-xl font-extrabold text-emerald-600 mt-0.5">Bs. 0.00</p>
-            <p id="statFilteredUnits" class="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold mt-0.5">0 sodas</p>
-          </div>
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Costo y Compras</p>
-            <p id="statCostSold" class="text-lg sm:text-xl font-extrabold text-amber-500 mt-0.5">Bs. 0.00</p>
-            <p id="statPurchasesTotal" class="text-[11px] text-rose-600 dark:text-rose-400 font-bold mt-0.5">Compras: Bs. 0.00</p>
-          </div>
-          <div class="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900 rounded-2xl p-3.5 shadow-sm">
-            <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">Ganancia Neta (Filtro)</p>
-            <p id="statNetProfit" class="text-lg sm:text-xl font-extrabold text-emerald-600 mt-0.5">Bs. 0.00</p>
-            <p id="statAllProfit" class="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold mt-0.5">Histórico: Bs. 0.00</p>
-          </div>
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">QR/Transf. vs Efectivo</p>
-            <p id="statDigitalMoney" class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5">QR/Tr: Bs. 0.00</p>
-            <p id="statCashMoney" class="text-sm font-extrabold text-emerald-600 mt-0.5">Efec: Bs. 0.00</p>
-          </div>
-        </div>
-
-        <div id="profitBreakdownBox" class="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-2xl p-4 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase text-emerald-900 dark:text-emerald-300">Resumen por Soda (Clic para filtrar)</h3>
-              <p id="selectedFilterBanner" class="text-[11px] text-emerald-800 dark:text-emerald-400 font-semibold">Mostrando todo el historial</p>
-            </div>
-            <button id="clearCardSelectionBtn" type="button" onclick="clearAllHistorySelections()" class="hidden bg-white dark:bg-slate-900 hover:bg-emerald-100 text-emerald-900 dark:text-emerald-200 border border-emerald-300 text-[11px] font-bold px-2.5 py-1 rounded-lg">
-              Mostrar todo
-            </button>
-          </div>
-          <div id="profitPerProductRows" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
-        </div>
-
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="font-extrabold text-slate-800 dark:text-slate-100 text-sm">Compras / Reposiciones</h3>
-              <p id="purchaseRotationSummary" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5"></p>
-            </div>
-            <div class="flex items-center gap-2">
-              <label for="purchaseSodaFilter" class="text-[11px] font-bold text-slate-600 dark:text-slate-300">Soda:</label>
-              <select id="purchaseSodaFilter" onchange="renderHistory()"
-                class="text-xs font-bold border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
-                <option value="all">Todas las sodas</option>
-              </select>
-            </div>
-          </div>
-          <div id="purchasesHistoryList" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs"></div>
-        </div>
-
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="font-extrabold text-slate-800 dark:text-slate-100 text-sm">Detalle de Ventas y Cobros</h3>
-              <p id="historyRangeSummary" class="text-[11px] text-slate-500 dark:text-slate-400">Mostrando todas las fechas</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="resetHistoryFilters()" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold px-3 py-1.5 rounded-lg">
-                Limpiar
-              </button>
-              <button type="button" onclick="openReportPdfPreview()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg">
-                📄 Vista Previa PDF
-              </button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Mes</label>
-              <select id="historyMonthFilter" onchange="onMonthFilterChange()" class="w-full text-xs font-semibold border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2 bg-white dark:bg-slate-900 dark:text-slate-100">
-                <option value="all">Todos los meses</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Desde</label>
-              <input id="historyDateFrom" type="date" onchange="renderHistory()" class="w-full text-xs font-semibold border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900 dark:text-slate-100" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Hasta</label>
-              <input id="historyDateTo" type="date" onchange="renderHistory()" class="w-full text-xs font-semibold border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900 dark:text-slate-100" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Método</label>
-              <select id="historyMethodFilter" onchange="renderHistory()" class="w-full text-xs font-semibold border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2 bg-white dark:bg-slate-900 dark:text-slate-100">
-                <option value="all">Todos</option>
-                <option value="QR">QR</option>
-                <option value="Transferencia">Transferencia</option>
-                <option value="Efectivo">Efectivo</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
-                  <th class="py-2 pr-2">Fecha / Hora</th>
-                  <th class="py-2 px-2">Soda</th>
-                  <th class="py-2 px-2">Cant.</th>
-                  <th class="py-2 px-2">Método</th>
-                  <th class="py-2 px-2 text-right text-emerald-700 dark:text-emerald-400">Venta</th>
-                  <th class="py-2 px-2 text-right text-amber-600 dark:text-amber-400">Costo</th>
-                  <th class="py-2 pl-2 text-right text-emerald-700 dark:text-emerald-400">Ganancia</th>
-                </tr>
-              </thead>
-              <tbody id="historyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs"></tbody>
-              <tfoot id="historyTableFoot" class="border-t-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-xs font-extrabold">
-                <tr>
-                  <td colspan="4" class="py-2.5 pr-2 text-slate-700 dark:text-slate-200">Total mostrado</td>
-                  <td id="footTotalSale" class="py-2.5 px-2 text-right text-emerald-700 dark:text-emerald-400">Bs. 0.00</td>
-                  <td id="footTotalCost" class="py-2.5 px-2 text-right text-amber-600 dark:text-amber-400">Bs. 0.00</td>
-                  <td id="footTotalProfit" class="py-2.5 pl-2 text-right text-emerald-700 dark:text-emerald-400">Bs. 0.00</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-          <div id="emptyHistoryMsg" class="hidden text-center py-8 text-slate-400 text-xs">Sin ventas para los filtros seleccionados.</div>
-        </div>
-      </div>
-
-      <!-- BLOQUE 5: Ajustes -->
-      <div id="panelSettings" class="hidden space-y-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
-          <h2 class="text-lg font-extrabold text-slate-800 dark:text-slate-100">Datos Bancarios y Alerta de Stock</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Titular</label>
-              <input id="cfgOwnerName" type="text" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800 dark:text-slate-100" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Banco / Billetera</label>
-              <input id="cfgBankName" type="text" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800 dark:text-slate-100" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Cuenta / Celular</label>
-              <input id="cfgAccountNumber" type="text" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800 dark:text-slate-100" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Alerta stock bajo (menor o igual a)</label>
-              <input id="cfgLowStockLimit" type="number" min="1" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800 dark:text-slate-100" />
-            </div>
-          </div>
-          <div class="flex justify-end">
-            <button type="button" onclick="saveSettings()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl">
-              Guardar Configuración
-            </button>
-          </div>
-        </div>
-
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-5">
+      <!-- Panel Historial y Reportes Contables -->
+      <section id="panelHistory" class="hidden bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap gap-2.5 items-center justify-between">
           <div>
-            <h3 class="text-base font-extrabold text-slate-800 dark:text-slate-100">Seguridad: PIN y Correos</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Correos autorizados para recuperación de PIN y cambio de clave.</p>
+            <h2 class="font-black text-base sm:text-lg text-amber-700 dark:text-amber-400">📊 Historial Contable de Ventas, Compras y Caja</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Revisa qué se vendió y compró, cuándo, cuánto costó, cuánto se ganó y abonos de fiados en caja.</p>
           </div>
-
-          <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100">Correos configurados</span>
-                <p id="unsavedEmailsNotice" class="hidden text-[11px] font-bold text-amber-700 dark:text-amber-400">
-                  Cambios sin guardar — confirma con tu PIN y pulsa "Guardar Lista".
-                </p>
-              </div>
-              <span id="recoveryEmailsCount" class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 px-2.5 py-0.5 rounded-full">
-                0 correos guardados
-              </span>
-            </div>
-
-            <div id="recoveryEmailsList" class="space-y-2"></div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-              <input id="newRecoveryEmailInput" type="email" placeholder="Nuevo correo (ej. usuario@gmail.com)"
-                onkeydown="if(event.key==='Enter'){ event.preventDefault(); addRecoveryEmailToList(); }"
-                class="sm:col-span-2 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-900 dark:text-slate-100" />
-              <button type="button" onclick="addRecoveryEmailToList()"
-                class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3 py-2 rounded-xl">
-                + Agregar correo
-              </button>
-            </div>
-
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-700">
-              <input id="emailsConfirmPinInput" type="password" inputmode="numeric" placeholder="Tu PIN actual para guardar la lista"
-                onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveRecoveryEmails(); }"
-                class="flex-1 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold bg-white dark:bg-slate-900 dark:text-slate-100" />
-              <div class="flex gap-2 shrink-0">
-                <button type="button" onclick="revertRecoveryEmailsDraft()"
-                  class="bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-bold text-xs px-3 py-2.5 rounded-xl">
-                  Deshacer
-                </button>
-                <button type="button" onclick="saveRecoveryEmails()"
-                  class="bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl">
-                  Guardar Lista
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">PIN actual *</label>
-              <input id="cfgCurrentPin" type="password" inputmode="numeric" placeholder="••••"
-                class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800 dark:text-slate-100" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nuevo PIN (mín. 4 dígitos) *</label>
-              <input id="cfgNewPin" type="password" inputmode="numeric" placeholder="••••"
-                class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800 dark:text-slate-100" />
-            </div>
-            <div class="flex items-end">
-              <button type="button" onclick="changeSellerPin()"
-                class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl">
-                Actualizar PIN
-              </button>
-            </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="openDebtorsSummaryModal()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl shadow">
+              👥 Quién debe y cuánto
+            </button>
+            <button type="button" onclick="openReportPreviewModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl shadow">
+              👁️ Vista Previa / Exportar PDF
+            </button>
           </div>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="space-y-2">
-            <h3 class="text-base font-extrabold text-slate-800 dark:text-slate-100">QR General de Cobro y Fiados</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Un solo QR sin monto fijo para pagos de clientes y abonos de fiados.</p>
-            <div class="flex flex-wrap gap-2 pt-1">
-              <label class="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl inline-block">
-                Subir / Cambiar QR General
+        <!-- Filtros por Fecha, Mes y Buscador Escalable por Nombre -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 bg-amber-50/70 dark:bg-slate-800/70 border border-amber-200 dark:border-slate-700 rounded-2xl p-3">
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-600 dark:text-slate-300 mb-1">Desde fecha</label>
+            <input id="historyDateFrom" type="date" onchange="renderHistory()" class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-600 dark:text-slate-300 mb-1">Hasta fecha</label>
+            <input id="historyDateTo" type="date" onchange="renderHistory()" class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-600 dark:text-slate-300 mb-1">Mes</label>
+            <select id="historyMonthFilter" onchange="renderHistory()" class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900"></select>
+          </div>
+          <div class="relative lg:col-span-2">
+            <label class="block text-[11px] font-extrabold text-slate-600 dark:text-slate-300 mb-1">Buscar soda / producto por nombre</label>
+            <div class="relative flex items-center">
+              <input
+                id="historyPurchaseSodaFilter"
+                type="text"
+                autocomplete="off"
+                placeholder="Escribe para buscar (ej. mini, fanta, cola)..."
+                onfocus="openHistoryProductDropdown()"
+                oninput="handleHistoryProductSearchInput()"
+                class="w-full border border-slate-300 dark:border-slate-600 rounded-xl pl-3 pr-8 py-2 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900"
+              />
+              <button
+                id="clearHistoryProductBtn"
+                type="button"
+                onclick="clearHistoryProductFilter()"
+                title="Quitar filtro de producto"
+                class="hidden absolute right-2 text-xs font-black text-slate-400 hover:text-rose-600 px-1"
+              >
+                ✕
+              </button>
+            </div>
+            <div
+              id="historyProductDropdown"
+              class="hidden absolute left-0 right-0 top-full mt-1 z-40 max-h-56 overflow-y-auto bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-xl divide-y divide-slate-100 dark:divide-slate-800"
+            ></div>
+          </div>
+          <div class="flex items-end">
+            <button type="button" onclick="clearHistoryDateFilters()" class="w-full bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-extrabold px-3 py-2 rounded-xl">
+              Limpiar filtros
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabs de vista -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs sm:text-sm font-bold">
+            <button id="histTabAll" type="button" onclick="setHistoryViewMode('all')" class="px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs">Todo (Ventas + Compras)</button>
+            <button id="histTabSales" type="button" onclick="setHistoryViewMode('sales')" class="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300">Solo Ventas</button>
+            <button id="histTabPurchases" type="button" onclick="setHistoryViewMode('purchases')" class="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300">Solo Compras</button>
+          </div>
+        </div>
+
+        <!-- Contenido contable -->
+        <div id="historyAccountingBody" class="space-y-4"></div>
+      </section>
+
+      <!-- Panel Configuración y QR -->
+      <section id="panelSettings" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm space-y-6">
+        <div class="space-y-3">
+          <h2 class="font-black text-base sm:text-lg">⚙️ Configuración del Negocio</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="cfgOwnerName" type="text" placeholder="Nombre del negocio / titular" class="border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold bg-slate-50 dark:bg-slate-800" />
+            <input id="cfgBankName" type="text" placeholder="Banco" class="border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold bg-slate-50 dark:bg-slate-800" />
+            <input id="cfgAccountNumber" type="text" placeholder="Número de cuenta" class="border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold bg-slate-50 dark:bg-slate-800" />
+            <input id="cfgLowStockLimit" type="number" min="1" value="5" placeholder="Alerta stock bajo" class="border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <button type="button" onclick="saveSettings()" class="bg-slate-900 dark:bg-rose-600 text-white font-extrabold text-sm px-5 py-2.5 rounded-xl">
+            Guardar Configuración
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 border-t border-slate-200 dark:border-slate-800 pt-5">
+          <div class="bg-indigo-50/60 dark:bg-slate-800/70 border border-indigo-200 dark:border-slate-700 rounded-2xl p-4 space-y-3">
+            <h3 class="font-extrabold text-sm sm:text-base text-indigo-900 dark:text-indigo-300">💳 QR de Cobro (para que paguen los clientes)</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300">Sube la imagen QR de tu banco o billetera móvil. Se mostrará automáticamente al cliente al elegir <strong>Pagar / QR</strong>.</p>
+            <div class="flex flex-col items-center justify-center bg-white dark:bg-slate-900 border border-dashed border-indigo-300 dark:border-slate-600 rounded-2xl p-4 min-h-44">
+              <img id="settingsCreditQrImg" class="hidden w-40 h-40 object-contain rounded-xl" alt="QR de cobro" />
+              <span id="settingsCreditQrEmpty" class="text-xs text-slate-400 text-center">Aún no subiste una imagen QR personalizada (se usará QR automático con tus datos).</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <label class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl cursor-pointer">
+                📤 Subir imagen QR
                 <input type="file" accept="image/*" onchange="uploadBlankCreditQR(event)" class="hidden" />
               </label>
-              <button id="removeCreditQrBtn" type="button" onclick="removeBlankCreditQR()" class="hidden bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold px-3.5 py-2 rounded-xl">
+              <button id="removeCreditQrBtn" type="button" onclick="removeBlankCreditQR()" class="hidden bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl">
                 Quitar QR
               </button>
             </div>
           </div>
-          <div class="w-32 h-32 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center overflow-hidden shrink-0 mx-auto sm:mx-0">
-            <img id="settingsCreditQrImg" src="" alt="QR General" class="hidden w-full h-full object-contain bg-white" />
-            <span id="settingsCreditQrEmpty" class="text-[11px] text-slate-400 text-center px-2">Sin QR subido</span>
+
+          <div class="bg-emerald-50/60 dark:bg-slate-800/70 border border-emerald-200 dark:border-slate-700 rounded-2xl p-4 space-y-3">
+            <h3 class="font-extrabold text-sm sm:text-base text-emerald-900 dark:text-emerald-300">📱 QR de Acceso a la App</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300">Genera el código QR con el enlace de tu tienda para imprimirlo y que los clientes entren directo.</p>
+            <input id="appAccessUrlInput" type="url" placeholder="https://tu-tienda-wuu-soda.vercel.app" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900" />
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="generateAppAccessQR()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl">
+                Generar QR de la App
+              </button>
+              <button type="button" onclick="downloadAppAccessQR()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl">
+                Descargar PNG
+              </button>
+            </div>
+            <div id="appAccessQrBox" class="flex justify-center items-center bg-white rounded-2xl p-3 min-h-24 border border-slate-200"></div>
           </div>
         </div>
 
-        <div id="sellerAccessQrCard" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
-          <h3 class="text-base font-extrabold text-slate-800 dark:text-slate-100">QR de Acceso para Clientes</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">URL pública para que los clientes entren desde su celular.</p>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input id="appAccessUrlInput" type="text" value="https://wuu-soda-frontend.vercel.app"
-              class="flex-1 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-mono bg-white dark:bg-slate-800 dark:text-slate-100" />
-            <button type="button" onclick="generateAppAccessQR()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl">
-              Generar QR
-            </button>
-            <button type="button" onclick="downloadAppAccessQR()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl">
-              Descargar PNG
-            </button>
+        <div class="border-t border-slate-200 dark:border-slate-800 pt-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-extrabold">Correos de recuperación de PIN</span>
+            <span id="recoveryEmailsCount" class="text-xs font-bold text-slate-500"></span>
           </div>
-          <div class="pt-2 flex justify-center">
-            <div id="appAccessQrBox" class="p-3 bg-white border border-slate-200 rounded-2xl inline-flex justify-center"></div>
+          <div id="unsavedEmailsNotice" class="hidden text-xs font-bold text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl">
+            Tienes cambios sin guardar en la lista de correos.
+          </div>
+          <div class="flex gap-2">
+            <input id="newRecoveryEmailInput" type="email" placeholder="correo@ejemplo.com" class="flex-1 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800" />
+            <button type="button" onclick="addRecoveryEmailToList()" class="bg-indigo-600 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl">+ Agregar correo</button>
+          </div>
+          <div id="recoveryEmailsList" class="space-y-2"></div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <input id="emailsConfirmPinInput" type="password" placeholder="PIN actual" class="border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800" />
+            <button type="button" onclick="saveRecoveryEmails()" class="bg-emerald-600 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl">Guardar Lista</button>
+            <button type="button" onclick="revertRecoveryEmailsDraft()" class="bg-slate-100 dark:bg-slate-800 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl">Revertir</button>
           </div>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h3 class="text-base font-extrabold text-slate-800 dark:text-slate-100">Reiniciar Stock</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Pone el stock de todas las sodas en 0 sin borrar productos ni historial.</p>
+        <div class="border-t border-slate-200 dark:border-slate-800 pt-5 space-y-2.5">
+          <span class="text-sm font-extrabold block">Cambiar PIN del vendedor</span>
+          <div class="flex flex-wrap gap-2">
+            <input id="cfgCurrentPin" type="password" placeholder="PIN actual" class="border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800" />
+            <input id="cfgNewPin" type="password" placeholder="Nuevo PIN (4+ dígitos)" class="border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800" />
+            <button type="button" onclick="changeSellerPin()" class="bg-amber-600 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl">Actualizar PIN</button>
           </div>
-          <button type="button" onclick="resetAllStockToZero()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold px-4 py-2.5 rounded-xl shrink-0">
-            🔄 Poner Stock en 0
-          </button>
         </div>
-      </div>
-    </section>
+      </section>
+
+    </div>
   </main>
 
-  <!-- Modal Vista Previa CSV -->
-  <div id="csvPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-3xl p-5 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+  <!-- Modal Quién Debe y Cuánto -->
+  <div id="debtorsSummaryModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-4 my-auto shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
         <div>
-          <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100">Vista previa de importación CSV</h3>
-          <p id="csvPreviewSummary" class="text-xs text-slate-500 dark:text-slate-400">Revisa los datos antes de guardar.</p>
+          <h3 class="font-black text-lg text-slate-900 dark:text-slate-100">👥 Deudas Pendientes por Cliente</h3>
+          <p id="debtorsModalTotal" class="text-xs font-extrabold text-amber-600 dark:text-amber-400"></p>
         </div>
-        <button type="button" onclick="closeCsvPreviewModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">✕</button>
+        <button type="button" onclick="closeDebtorsSummaryModal()" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold px-3 py-1.5 rounded-xl">✕</button>
       </div>
-
-      <div class="overflow-auto border border-slate-200 dark:border-slate-800 rounded-2xl flex-1">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead class="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
-            <tr>
-              <th class="py-2.5 px-3">Nombre</th>
-              <th class="py-2.5 px-3">Descripción</th>
-              <th class="py-2.5 px-3 text-right">Stock</th>
-              <th class="py-2.5 px-3 text-right">Compradas</th>
-              <th class="py-2.5 px-3 text-right">Total (Bs.)</th>
-              <th class="py-2.5 px-3 text-right">Costo/u.</th>
-            </tr>
-          </thead>
-          <tbody id="csvPreviewTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
-        </table>
-      </div>
-
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-        <button type="button" onclick="closeCsvPreviewModal()" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold text-xs px-4 py-2.5 rounded-xl">
-          Cancelar
-        </button>
-        <button type="button" onclick="confirmProductsCsvImport()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl">
-          Aceptar e importar
-        </button>
-      </div>
+      <div id="debtorsSummaryList" class="space-y-2.5 max-h-[65vh] overflow-y-auto"></div>
     </div>
   </div>
 
-  <!-- Modal Vista Previa de Reporte PDF -->
-  <div id="pdfPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] flex flex-col border border-slate-200 dark:border-slate-800">
-      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+  <!-- Modal Vista Previa Reporte PDF -->
+  <div id="reportPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-5xl w-full p-5 sm:p-6 space-y-4 my-auto shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
         <div>
-          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">Vista Previa de Reporte PDF</h3>
-          <p id="pdfPreviewSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Revisa los totales y filas filtradas antes de descargar.</p>
+          <h3 class="font-black text-lg text-slate-900 dark:text-slate-100">📄 Vista Previa del Reporte en PDF</h3>
+          <p id="reportPreviewSubtitle" class="text-xs text-slate-500 dark:text-slate-400"></p>
         </div>
-        <button type="button" onclick="closeReportPdfPreview()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">✕</button>
-      </div>
-
-      <div id="pdfPreviewTotals" class="grid grid-cols-3 gap-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 text-xs">
-        <div>
-          <span class="text-slate-500 dark:text-slate-400 block">Total Vendido</span>
-          <strong id="pdfPrevSale" class="text-sm sm:text-base font-extrabold text-emerald-600">Bs. 0.00</strong>
-        </div>
-        <div>
-          <span class="text-slate-500 dark:text-slate-400 block">Costo Total</span>
-          <strong id="pdfPrevCost" class="text-sm sm:text-base font-extrabold text-amber-500">Bs. 0.00</strong>
-        </div>
-        <div>
-          <span class="text-slate-500 dark:text-slate-400 block">Ganancia Neta</span>
-          <strong id="pdfPrevProfit" class="text-sm sm:text-base font-extrabold text-emerald-600">Bs. 0.00</strong>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeReportPreviewModal()" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold px-4 py-2 rounded-xl">
+            Cerrar
+          </button>
+          <button type="button" onclick="exportReportPdfFromPreview()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl shadow">
+            🖨️ Exportar PDF
+          </button>
         </div>
       </div>
 
-      <div class="overflow-auto border border-slate-200 dark:border-slate-800 rounded-2xl flex-1">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-700">
-            <tr>
-              <th class="py-2.5 px-3">Fecha / Hora</th>
-              <th class="py-2.5 px-3">Detalle / Soda</th>
-              <th class="py-2.5 px-3 text-right">Cant.</th>
-              <th class="py-2.5 px-3">Método</th>
-              <th class="py-2.5 px-3 text-right">Venta</th>
-              <th class="py-2.5 px-3 text-right">Costo</th>
-              <th class="py-2.5 px-3 text-right">Ganancia</th>
-            </tr>
-          </thead>
-          <tbody id="pdfPreviewTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
-        </table>
-      </div>
-
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-        <button type="button" onclick="closeReportPdfPreview()" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold text-xs px-4 py-2.5 rounded-xl">
-          Cerrar
-        </button>
-        <button type="button" onclick="downloadReportPDF()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs px-5 py-2.5 rounded-xl">
-          ⬇️ Descargar PDF
-        </button>
-      </div>
+      <div id="reportPreviewContent" class="max-h-[70vh] overflow-y-auto bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5 text-slate-900 dark:text-slate-100"></div>
     </div>
   </div>
 
-  <!-- Modal Cobro Directo -->
-  <div id="checkoutModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-3">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[95vh] flex flex-col">
-      <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between shrink-0">
-        <div>
-          <span id="modalProductBadge" class="text-[10px] font-bold bg-rose-600 px-2 py-0.5 rounded-full">Soda</span>
-          <h3 id="modalProductName" class="text-lg font-extrabold leading-tight mt-0.5"></h3>
-        </div>
-        <button type="button" onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold">✕</button>
-      </div>
-
-      <div class="px-4 py-2.5 bg-rose-50 dark:bg-rose-950/50 border-b border-rose-100 dark:border-rose-900 flex items-center justify-between gap-3 shrink-0">
-        <div>
-          <span class="text-[11px] font-bold text-rose-700 dark:text-rose-300 uppercase block">Total a Pagar</span>
-          <span id="modalTotalPrice" class="text-2xl sm:text-3xl font-extrabold text-rose-600 leading-none">Bs. 0.00</span>
-        </div>
-        <div class="flex items-center gap-2 bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 rounded-2xl px-2.5 py-1.5">
-          <span id="modalStockAvailable" class="text-[11px] text-slate-500 dark:text-slate-400 mr-1 hidden sm:inline"></span>
-          <button type="button" onclick="changeCheckoutQty(-1)" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-extrabold text-base">-</button>
-          <span id="modalQty" class="font-extrabold text-base w-5 text-center">1</span>
-          <button type="button" onclick="changeCheckoutQty(1)" class="w-8 h-8 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-base">+</button>
-        </div>
-      </div>
-
-      <div class="p-3.5 sm:p-4 overflow-y-auto space-y-3">
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" id="payMethodQR" onclick="selectPaymentMethod('QR')" class="py-2 px-2 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-700 font-extrabold text-xs">📱 QR</button>
-          <button type="button" id="payMethodTransfer" onclick="selectPaymentMethod('Transferencia')" class="py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">🏦 Transf.</button>
-          <button type="button" id="payMethodCash" onclick="selectPaymentMethod('Efectivo')" class="py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">💵 Efectivo</button>
-        </div>
-
-        <div id="paymentViewQR" class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-2 text-center space-y-1">
-          <p id="qrHintText" class="text-lg font-extrabold text-rose-600"></p>
-          <div class="flex items-center justify-center bg-white rounded-2xl border border-slate-200 p-1.5 shadow-sm overflow-hidden">
-            <img id="customQrPreview" src="" alt="QR General" class="hidden w-72 h-72 sm:w-80 sm:h-80 object-contain rounded-xl bg-white mx-auto" />
-            <div id="generatedQrContainer" class="p-2 bg-white inline-flex justify-center"></div>
-          </div>
-        </div>
-
-        <div id="paymentViewTransfer" class="hidden bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 rounded-2xl p-4 space-y-2">
-          <p class="text-xs font-bold text-indigo-900 dark:text-indigo-200" id="transferBankDisplay"></p>
-          <p class="text-xs text-slate-600 dark:text-slate-300">Titular: <strong id="transferOwnerDisplay"></strong></p>
-          <div class="bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 rounded-xl p-2.5 flex items-center justify-between">
-            <span id="transferAccountDisplay" class="font-mono font-extrabold text-sm"></span>
-            <button type="button" onclick="copyAccountNumber()" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Copiar</button>
-          </div>
-        </div>
-
-        <div id="paymentViewCash" class="hidden bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-4 text-center">
-          <p class="text-sm font-extrabold text-emerald-900 dark:text-emerald-200">Cobro directo en efectivo</p>
-        </div>
-      </div>
-
-      <div class="p-4 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 shrink-0">
-        <button type="button" onclick="confirmPurchase()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base py-3.5 rounded-2xl">
-          ✅ Confirmar Pago
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Abono / Cancelación de Fiado -->
-  <div id="creditPayModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[95vh] flex flex-col">
-      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
-        <div>
-          <span class="text-[10px] font-bold bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full">Cobro de Fiado</span>
-          <h3 id="creditPayTitle" class="text-base font-extrabold leading-tight mt-0.5"></h3>
-        </div>
-        <button type="button" onclick="closeCreditPayModal()" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold">✕</button>
-      </div>
-
-      <div class="p-4 overflow-y-auto space-y-4">
-        <div class="grid grid-cols-2 gap-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl p-3">
-          <div>
-            <span class="text-[11px] font-bold text-amber-800 dark:text-amber-300 block">Deuda Actual</span>
-            <span id="creditPayCurrentDebt" class="text-xl font-extrabold text-rose-600">Bs. 0.00</span>
-          </div>
-          <div class="text-right">
-            <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 block">Quedará Debiendo</span>
-            <span id="creditPayRemainingPreview" class="text-xl font-extrabold text-slate-900 dark:text-slate-100">Bs. 0.00</span>
-          </div>
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">¿Cuánto paga ahora? (Bs.)</label>
-            <button type="button" onclick="setFullCreditPayAmount()" class="text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline">
-              Pagar todo el saldo
-            </button>
-          </div>
-          <input id="creditPayAmountInput" type="number" step="0.5" min="0.5" oninput="updateCreditPayPreview()"
-            class="w-full border-2 border-slate-300 dark:border-slate-700 focus:border-emerald-600 rounded-xl px-3.5 py-2.5 text-lg font-extrabold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800" />
-        </div>
-
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" id="credMethodCash" onclick="selectCreditPayMethod('Efectivo')" class="py-2 px-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-extrabold text-xs">💵 Efectivo</button>
-          <button type="button" id="credMethodQR" onclick="selectCreditPayMethod('QR')" class="py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">📱 QR Único</button>
-          <button type="button" id="credMethodTransfer" onclick="selectCreditPayMethod('Transferencia')" class="py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">🏦 Transf.</button>
-        </div>
-
-        <div id="creditPayQrBox" class="hidden bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 text-center space-y-2">
-          <p class="text-xs font-bold text-slate-700 dark:text-slate-200">QR General de Cobro · Paga <span id="creditPayQrAmountTag" class="text-rose-600 font-extrabold">Bs. 0.00</span></p>
-          <div class="flex items-center justify-center bg-white rounded-2xl border border-slate-200 p-2">
-            <img id="creditPayBlankQrImg" src="" alt="QR General" class="hidden w-64 h-64 object-contain mx-auto" />
-            <div id="creditPayGeneratedQr" class="p-2 bg-white inline-flex justify-center"></div>
-          </div>
-        </div>
-
-        <div id="creditPayTransferBox" class="hidden bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 rounded-2xl p-3.5 space-y-1.5 text-xs">
-          <p class="font-bold text-indigo-900 dark:text-indigo-200" id="creditTransferBank"></p>
-          <p class="text-slate-600 dark:text-slate-300">Titular: <strong id="creditTransferOwner"></strong></p>
-          <div class="bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 rounded-xl p-2 flex items-center justify-between">
-            <span id="creditTransferAccount" class="font-mono font-extrabold text-sm"></span>
-            <button type="button" onclick="copyAccountNumber()" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-lg">Copiar</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="p-4 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 shrink-0">
-        <button type="button" onclick="submitCreditPayment()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3.5 rounded-2xl">
-          ✅ Registrar Pago / Abono
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Solo Mostrar QR General -->
-  <div id="blankQrOnlyModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-3 text-center">
+  <!-- Modal Checkout Comprador -->
+  <div id="checkoutModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100">QR General de Cobro</h3>
-        <button type="button" onclick="document.getElementById('blankQrOnlyModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 font-bold">✕</button>
+        <div>
+          <span id="modalProductBadge" class="text-xs font-bold text-rose-600"></span>
+          <h3 id="modalProductName" class="text-xl font-black"></h3>
+        </div>
+        <button type="button" onclick="closeCheckoutModal()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">✕</button>
       </div>
-      <div id="blankQrOnlyContainer" class="flex items-center justify-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 min-h-[200px]"></div>
+      <div class="flex items-center justify-between text-xs sm:text-sm">
+        <span id="modalStockAvailable" class="font-bold text-slate-500"></span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="changeCheckoutQty(-1)" class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 font-extrabold">-</button>
+          <span id="modalQty" class="font-extrabold text-base px-1">1</span>
+          <button type="button" onclick="changeCheckoutQty(1)" class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 font-extrabold">+</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button id="payMethodQR" type="button" onclick="selectPaymentMethod('QR')">QR</button>
+        <button id="payMethodTransfer" type="button" onclick="selectPaymentMethod('Transferencia')">Transferencia</button>
+        <button id="payMethodCash" type="button" onclick="selectPaymentMethod('Efectivo')">Efectivo</button>
+      </div>
+      <div id="paymentViewQR" class="space-y-2 text-center">
+        <img id="customQrPreview" class="hidden mx-auto w-48 h-48 object-contain rounded-xl" alt="QR" />
+        <div id="generatedQrContainer" class="flex justify-center"></div>
+        <p id="qrHintText" class="text-base font-extrabold"></p>
+      </div>
+      <div id="paymentViewTransfer" class="hidden space-y-1 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 p-3 rounded-xl">
+        <p>Banco: <strong id="transferBankDisplay"></strong></p>
+        <p>Titular: <strong id="transferOwnerDisplay"></strong></p>
+        <p>Cuenta: <strong id="transferAccountDisplay"></strong> <button type="button" onclick="copyAccountNumber()" class="ml-2 underline font-bold">Copiar</button></p>
+      </div>
+      <div id="paymentViewCash" class="hidden text-xs sm:text-sm text-center text-slate-500 py-2">
+        Paga en efectivo al vendedor y confirma.
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+        <span id="modalTotalPrice" class="text-2xl font-black">Bs. 0.00</span>
+        <button type="button" onclick="confirmPurchase()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm px-5 py-2.5 rounded-xl">
+          Confirmar Pago
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- Modal PIN Vendedor + Recuperación por Correo -->
-  <div id="sellerPinModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-3">
+  <!-- Modal PIN Vendedor -->
+  <div id="sellerPinModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-5 space-y-4">
       <div id="pinLoginStep" class="space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100">Acceso Vendedor</h3>
-          <button type="button" onclick="closeSellerPinModal()" class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">✕</button>
+        <h3 class="font-extrabold text-lg">Acceso Vendedor</h3>
+        <input id="sellerPinInput" type="password" onkeydown="if(event.key==='Enter') verifySellerPin()" placeholder="Ingresa tu PIN" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold bg-white dark:bg-slate-800" />
+        <div class="flex gap-2">
+          <button type="button" onclick="closeSellerPinModal()" class="flex-1 bg-slate-100 dark:bg-slate-800 text-xs sm:text-sm font-bold py-2.5 rounded-xl">Cancelar</button>
+          <button type="button" onclick="verifySellerPin()" class="flex-1 bg-slate-900 dark:bg-rose-600 text-white text-xs sm:text-sm font-extrabold py-2.5 rounded-xl">Entrar</button>
         </div>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Ingresa tu PIN para gestionar precios, costos, stock y fiados.</p>
-        <input id="sellerPinInput" type="password" inputmode="numeric" placeholder="PIN"
-          onkeydown="if(event.key==='Enter') verifySellerPin()"
-          class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-center font-extrabold tracking-widest text-base bg-white dark:bg-slate-800 dark:text-slate-100" />
-        <div class="flex gap-2 pt-1">
-          <button type="button" onclick="closeSellerPinModal()" class="flex-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold text-xs py-2.5 rounded-xl">
-            Cancelar
-          </button>
-          <button type="button" onclick="verifySellerPin()" class="flex-1 bg-slate-900 dark:bg-rose-600 hover:bg-slate-800 text-white font-bold text-xs py-2.5 rounded-xl">
-            Entrar
-          </button>
-        </div>
-        <div class="text-center pt-1">
-          <button type="button" onclick="showPinRecoveryStep()" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
-            ¿Olvidaste tu PIN? Recuperar por correo
-          </button>
-        </div>
+        <button type="button" onclick="showPinRecoveryStep()" class="text-xs text-indigo-600 font-bold hover:underline">¿Olvidaste tu PIN?</button>
       </div>
 
       <div id="pinRecoveryStep" class="hidden space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100">Recuperar PIN por Correo</h3>
-          <button type="button" onclick="closeSellerPinModal()" class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">✕</button>
+        <h3 class="font-extrabold text-lg">Recuperar PIN</h3>
+        <input id="recoverEmailInput" type="email" placeholder="Correo registrado" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800" />
+        <button id="sendRecoveryCodeBtn" type="button" onclick="requestPinResetCode()" class="w-full bg-indigo-600 text-white text-xs sm:text-sm font-bold py-2.5 rounded-xl">Enviar código al correo</button>
+        <div id="recoverConfirmFields" class="hidden space-y-2">
+          <input id="recoverCodeInput" type="text" placeholder="Código de 6 dígitos" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800" />
+          <input id="recoverNewPinInput" type="password" placeholder="Nuevo PIN" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800" />
+          <button type="button" onclick="confirmPinReset()" class="w-full bg-emerald-600 text-white text-xs sm:text-sm font-bold py-2.5 rounded-xl">Restablecer PIN</button>
         </div>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Escribe uno de tus correos registrados en Configuración para recibir un código de 6 dígitos.</p>
-        <div class="space-y-2">
-          <input id="recoverEmailInput" type="email" placeholder="tu-correo@gmail.com"
-            class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-800 dark:text-slate-100" />
-          <button type="button" id="sendRecoveryCodeBtn" onclick="requestPinResetCode()"
-            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2.5 rounded-xl">
-            Enviar código al correo
-          </button>
-        </div>
-
-        <div id="recoverConfirmFields" class="hidden space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <input id="recoverCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos"
-            class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-center font-extrabold tracking-widest text-sm bg-white dark:bg-slate-800 dark:text-slate-100" />
-          <input id="recoverNewPinInput" type="password" inputmode="numeric" placeholder="Nuevo PIN (mín. 4 dígitos)"
-            class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-center font-extrabold tracking-widest text-sm bg-white dark:bg-slate-800 dark:text-slate-100" />
-          <button type="button" onclick="confirmPinReset()"
-            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 rounded-xl">
-            Guardar nuevo PIN
-          </button>
-        </div>
-
-        <div class="text-center pt-1">
-          <button type="button" onclick="showPinLoginStep()" class="text-[11px] font-bold text-slate-500 hover:underline">
-            ← Volver a ingresar PIN
-          </button>
-        </div>
+        <button type="button" onclick="showPinLoginStep()" class="text-xs text-slate-500 font-bold hover:underline">Volver al PIN</button>
       </div>
     </div>
   </div>
 
   <!-- Modal Nueva Soda -->
-  <div id="addProductModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100">Nueva Soda</h3>
-        <button type="button" onclick="closeAddProductModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">✕</button>
+  <div id="addProductModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-5 space-y-3">
+      <h3 class="font-extrabold text-lg">Nueva Soda</h3>
+      <input id="newProdName" type="text" placeholder="Nombre (ej. Cola Clásica)" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold bg-white dark:bg-slate-800" />
+      <input id="newProdDesc" type="text" placeholder="Descripción (ej. 500 ml)" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm bg-white dark:bg-slate-800" />
+      <div class="grid grid-cols-3 gap-2">
+        <input id="newProdPrice" type="number" step="0.5" placeholder="Venta Bs." class="border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold bg-white dark:bg-slate-800" />
+        <input id="newProdCost" type="number" step="0.1" placeholder="Lote Bs." class="border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold bg-white dark:bg-slate-800" />
+        <input id="newProdStock" type="number" min="0" placeholder="Stock u." class="border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold bg-white dark:bg-slate-800" />
       </div>
-
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nombre *</label>
-          <input id="newProdName" type="text" placeholder="Ej. Soda Familiar"
-            class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800 dark:text-slate-100" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Descripción / Presentación</label>
-          <input id="newProdDesc" type="text" placeholder="Ej. Botella 2L"
-            class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-800 dark:text-slate-100" />
-        </div>
-        <div class="grid grid-cols-3 gap-2.5">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Precio Venta *</label>
-            <input id="newProdPrice" type="number" step="0.5" min="0.5" placeholder="Ej. 10.00"
-              class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-bold bg-white dark:bg-slate-800 dark:text-slate-100" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Costo Compra/u.</label>
-            <input id="newProdCost" type="number" step="0.1" min="0" placeholder="Ej. 7.50"
-              class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-bold bg-white dark:bg-slate-800 dark:text-slate-100" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Stock inicial *</label>
-            <input id="newProdStock" type="number" min="0" value="0"
-              class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-bold bg-white dark:bg-slate-800 dark:text-slate-100" />
-          </div>
-        </div>
-      </div>
-
-      <div class="flex gap-2 pt-2">
-        <button type="button" onclick="closeAddProductModal()" class="flex-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold text-xs py-2.5 rounded-xl">
-          Cancelar
-        </button>
-        <button type="button" onclick="addNewProduct()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs py-2.5 rounded-xl">
-          Guardar Soda
-        </button>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeAddProductModal()" class="flex-1 bg-slate-100 dark:bg-slate-800 text-xs sm:text-sm font-bold py-2.5 rounded-xl">Cancelar</button>
+        <button type="button" onclick="addNewProduct()" class="flex-1 bg-rose-600 text-white text-xs sm:text-sm font-extrabold py-2.5 rounded-xl">Crear Soda</button>
       </div>
     </div>
   </div>
 
+  <!-- Modal Vista Previa CSV -->
+  <div id="csvPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg">Vista Previa CSV</h3>
+        <span id="csvPreviewSummary" class="text-xs font-bold text-slate-500"></span>
+      </div>
+      <div class="overflow-x-auto max-h-72">
+        <table class="w-full text-xs border-collapse">
+          <tbody id="csvPreviewTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeCsvPreviewModal()" class="bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-xl">Cancelar</button>
+        <button type="button" onclick="confirmProductsCsvImport()" class="bg-emerald-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl">Importar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/wuu-notices.js"></script>
   <script src="js/api-ws.js"></script>
   <script src="js/buyer.js"></script>
   <script src="js/seller-inventory.js"></script>
   <script src="js/seller-credits-history.js"></script>
   <script src="js/seller-security.js"></script>
   <script>
-    function syncThemeIcons() {
-      const isDark = document.documentElement.classList.contains('dark');
-      document.querySelectorAll('.wuu-theme-icon').forEach((el) => {
-        el.textContent = isDark ? '☀️' : '🌙';
-      });
-    }
-
-    function toggleDarkMode() {
-      const isDark = document.documentElement.classList.toggle('dark');
-      window.wuuSafeStorage.set('wuu_theme', isDark ? 'dark' : 'light');
-      syncThemeIcons();
-    }
-
-    function showSellerLauncher() {
-      document.getElementById('sellerLauncherGrid')?.classList.remove('hidden');
-      document.getElementById('sellerActiveBar')?.classList.add('hidden');
-      ['panelInventory', 'panelManual', 'panelCredits', 'panelHistory', 'panelSettings'].forEach((id) => {
-        document.getElementById(id)?.classList.add('hidden');
-      });
-    }
-
-    const moduleTitles = {
-      inventory: 'Inventario y Compras',
-      manual: 'Caja / Efectivo',
-      credits: 'Fiados',
-      history: 'Historial y Reportes',
-      settings: 'Ajustes y PIN'
-    };
-
-    function openSellerModule(tabName) {
-      document.getElementById('sellerLauncherGrid')?.classList.add('hidden');
-      document.getElementById('sellerActiveBar')?.classList.remove('hidden');
-      const titleEl = document.getElementById('sellerCurrentModuleTitle');
-      if (titleEl) titleEl.textContent = moduleTitles[tabName] || '';
-      if (typeof switchSellerSubtab === 'function') {
-        switchSellerSubtab(tabName);
-      }
-    }
-
-    const _origApplyRoleView = typeof applyRoleView === 'function' ? applyRoleView : null;
-    if (_origApplyRoleView) {
-      applyRoleView = function (...args) {
-        const res = _origApplyRoleView.apply(this, args);
-        if (typeof isSellerUnlocked !== 'undefined' && isSellerUnlocked) {
-          showSellerLauncher();
-        }
-        return res;
-      };
-    }
-
-    syncThemeIcons();
-    if (typeof applyRoleView === 'function') {
-      applyRoleView();
-    }
-    if (typeof sellerPin !== 'undefined' && sellerPin) {
-      isSellerUnlocked = true;
-      applyRoleView();
-      if (typeof fetchSellerBootstrap === 'function') fetchSellerBootstrap();
-    } else if (typeof fetchPublicCatalog === 'function') {
-      fetchPublicCatalog();
-    }
-    if (typeof connectRealtimeSocket === 'function') {
-      connectRealtimeSocket();
-    }
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof window.syncThemeButtons === 'function') window.syncThemeButtons();
+      window.applyRoleView();
+      window.fetchPublicCatalog();
+      window.connectRealtimeSocket();
+    });
   </script>
 </body>
 </html>

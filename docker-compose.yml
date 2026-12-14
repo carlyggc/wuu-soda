@@ -3,13 +3,17 @@ services:
     build: ./backend
     container_name: wuu-soda-backend
     restart: unless-stopped
+    env_file:
+      - ./backend/.env
     environment:
       - PORT=3000
+      - SELLER_PIN=${SELLER_PIN:-1234}
+      - DATA_DIR=/data
       - DB_PATH=/data/wuu_soda.db
     volumes:
       - wuu_soda_data:/data
-    expose:
-      - "3000"
+    ports:
+      - "3000:3000"
 
   frontend:
     build: ./frontend
